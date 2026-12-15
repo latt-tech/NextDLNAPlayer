@@ -1,0 +1,32 @@
+#pragma code_page(65001)
+#include <Windows.h>
+#include <CommCtrl.h>
+#include "resource.h"
+
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+
+1 RT_MANIFEST "app.manifest"
+
+IDD_SETTINGS DIALOGEX 0, 0, 360, 246
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "NextDLNAPlayer 设置"
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    GROUPBOX        "DLNA 渲染器", -1, 12, 10, 336, 120
+    LTEXT           "设备名称：", -1, 26, 32, 62, 14
+    EDITTEXT        IDC_FRIENDLY_NAME, 92, 28, 238, 18, ES_AUTOHSCROLL
+    LTEXT           "HTTP 端口：", -1, 26, 60, 62, 14
+    EDITTEXT        IDC_HTTP_PORT, 92, 56, 76, 18, ES_NUMBER
+    CONTROL         "", IDC_PORT_SPIN, "msctls_updown32", UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_ARROWKEYS, 153, 56, 12, 18
+    LTEXT           "启动模式：", -1, 26, 88, 62, 14
+    COMBOBOX        IDC_DISPLAY_MODE, 92, 84, 180, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "接收到媒体后自动播放并弹出窗口", IDC_AUTO_PLAY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 26, 108, 280, 14
+
+    GROUPBOX        "后台运行", -1, 12, 140, 336, 52
+    LTEXT           "由 NextDLNAPlayerService 自动启动并守护。托盘程序和关闭按钮均不提供退出；\n停止或卸载请在管理员 PowerShell 中执行对应脚本。", -1, 26, 157, 310, 30
+
+    LTEXT           "", IDC_STATUS, 14, 201, 220, 18
+    DEFPUSHBUTTON   "应用", IDC_APPLY, 236, 199, 50, 22
+    PUSHBUTTON      "隐藏", IDCANCEL, 292, 199, 50, 22
+    LTEXT           "播放快捷键：空格暂停，F11 全屏，F12 独占全屏，Esc 返回。", -1, 14, 227, 332, 12
+END

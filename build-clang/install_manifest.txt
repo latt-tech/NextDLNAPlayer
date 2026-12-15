@@ -1,0 +1,5 @@
+D:\projects\NextDLNAPlayer\dist/./NextDLNAPlayer.exe
+D:\projects\NextDLNAPlayer\dist/./NextDLNASettings.exe
+D:\projects\NextDLNAPlayer\dist/./NextDLNAPlayerService.exe
+D:\projects\NextDLNAPlayer\dist/./install.ps1
+D:\projects\NextDLNAPlayer\dist/./uninstall.ps1

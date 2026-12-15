@@ -1,0 +1,11 @@
+#pragma once
+
+#define IDD_SETTINGS 101
+#define IDC_FRIENDLY_NAME 1001
+#define IDC_HTTP_PORT 1002
+#define IDC_PORT_SPIN 1003
+#define IDC_AUTO_PLAY 1004
+#define IDC_DISPLAY_MODE 1005
+#define IDC_STATUS 1006
+#define IDC_APPLY 1007
+#define ID_TRAY_OPEN 40001
