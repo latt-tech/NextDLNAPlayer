@@ -13,8 +13,47 @@ namespace {
 constexpr wchar_t kRegistryPath[] = L"Software\\NextDLNAPlayer";
 // 仅用于从旧品牌升级时接管已有配置；新配置始终写入 kRegistryPath。
 constexpr wchar_t kLegacyRegistryPath[] = L"Software\\MyDLNAPlayer";
+constexpr uintmax_t kMaxLogBytes = 2 * 1024 * 1024;
+
 std::mutex g_logMutex;
 std::filesystem::path g_logPath;
+std::ofstream g_logStream;
+uintmax_t g_logBytes = 0;
+std::atomic<int> g_logMinLevel{static_cast<int>(LogLevel::Info)};
+
+const char* LevelTag(LogLevel level) {
+    switch (level) {
+    case LogLevel::Debug: return "[DBG] ";
+    case LogLevel::Info:  return "[INF] ";
+    case LogLevel::Warn:  return "[WRN] ";
+    case LogLevel::Error: return "[ERR] ";
+    }
+    return "[INF] ";
+}
+
+void RotateLogIfNeededLocked() {
+    if (g_logPath.empty()) return;
+    if (g_logBytes < kMaxLogBytes) return;
+    if (g_logStream.is_open()) {
+        g_logStream.flush();
+        g_logStream.close();
+    }
+    std::error_code ec;
+    const std::filesystem::path backup = g_logPath.wstring() + L".old";
+    std::filesystem::remove(backup, ec);
+    std::filesystem::rename(g_logPath, backup, ec);
+    g_logBytes = 0;
+}
+
+void EnsureLogOpenLocked() {
+    if (g_logPath.empty()) return;
+    RotateLogIfNeededLocked();
+    if (!g_logStream.is_open()) {
+        g_logStream.open(g_logPath, std::ios::app | std::ios::binary);
+        std::error_code ec;
+        g_logBytes = std::filesystem::exists(g_logPath, ec) ? std::filesystem::file_size(g_logPath, ec) : 0;
+    }
+}
 
 DWORD ReadDword(HKEY key, const wchar_t* name, DWORD fallback) {
     DWORD value = fallback;
@@ -141,6 +180,23 @@ bool SaveSettings(const Settings& input, std::wstring* error) {
     return ok;
 }
 
+bool SaveAudioSettings(DWORD volume, bool muted) {
+    volume = (std::min)(volume, 100ul);
+    HKEY key = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kRegistryPath, 0, nullptr, 0, KEY_SET_VALUE,
+                        nullptr, &key, nullptr) != ERROR_SUCCESS) {
+        return false;
+    }
+    const DWORD muteVal = muted ? 1 : 0;
+    const bool ok =
+        RegSetValueExW(key, L"Volume", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&volume),
+                       sizeof(volume)) == ERROR_SUCCESS &&
+        RegSetValueExW(key, L"Muted", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&muteVal),
+                       sizeof(muteVal)) == ERROR_SUCCESS;
+    RegCloseKey(key);
+    return ok;
+}
+
 std::wstring GetModulePath() {
     std::wstring path(32768, L'\0');
     const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
@@ -209,39 +265,103 @@ std::wstring SecondsToRelativeTime(double seconds) {
 }
 
 double RelativeTimeToSeconds(std::wstring_view value) {
-    const std::wstring text = Trim(value);
-    unsigned h = 0, m = 0, s = 0;
-    if (swscanf_s(text.c_str(), L"%u:%u:%u", &h, &m, &s) == 3) {
+    std::wstring text = Trim(value);
+    if (text.empty()) return 0.0;
+    if (text.front() == L'+') text.erase(0, 1);
+    if (text.empty() || text.front() == L'-') return 0.0;
+
+    // 兼容 HH:MM:SS.fff / HH:MM:SS / MM:SS.fff / MM:SS
+    unsigned h = 0, m = 0;
+    double s = 0.0;
+    if (swscanf_s(text.c_str(), L"%u:%u:%lf", &h, &m, &s) == 3) {
+        if (!std::isfinite(s) || s < 0.0) return 0.0;
         return h * 3600.0 + m * 60.0 + s;
     }
-    return 0;
+    if (swscanf_s(text.c_str(), L"%u:%lf", &m, &s) == 2) {
+        if (!std::isfinite(s) || s < 0.0) return 0.0;
+        return m * 60.0 + s;
+    }
+    return 0.0;
 }
 
-void InitializeLog(std::wstring_view fileName, bool systemLog) {
+RECT ComputeLetterboxRect(UINT videoWidth, UINT videoHeight, UINT targetWidth, UINT targetHeight) {
+    if (targetWidth == 0 || targetHeight == 0) {
+        return RECT{0, 0, 0, 0};
+    }
+    if (videoWidth == 0 || videoHeight == 0) {
+        return RECT{0, 0, static_cast<LONG>(targetWidth), static_cast<LONG>(targetHeight)};
+    }
+    const double videoAspect = static_cast<double>(videoWidth) / static_cast<double>(videoHeight);
+    const double targetAspect = static_cast<double>(targetWidth) / static_cast<double>(targetHeight);
+    LONG dstWidth = static_cast<LONG>(targetWidth);
+    LONG dstHeight = static_cast<LONG>(targetHeight);
+    if (videoAspect > targetAspect) {
+        dstHeight = (std::max)(1L, static_cast<LONG>(std::llround(targetWidth / videoAspect)));
+    } else if (videoAspect < targetAspect) {
+        dstWidth = (std::max)(1L, static_cast<LONG>(std::llround(targetHeight * videoAspect)));
+    }
+    const LONG left = (static_cast<LONG>(targetWidth) - dstWidth) / 2;
+    const LONG top = (static_cast<LONG>(targetHeight) - dstHeight) / 2;
+    return RECT{left, top, left + dstWidth, top + dstHeight};
+}
+
+std::wstring GetLogDirectory(bool systemLog) {
     wchar_t folder[MAX_PATH]{};
     const int csidl = systemLog ? CSIDL_COMMON_APPDATA : CSIDL_LOCAL_APPDATA;
-    if (FAILED(SHGetFolderPathW(nullptr, csidl, nullptr, SHGFP_TYPE_CURRENT, folder))) return;
-    std::lock_guard lock(g_logMutex);
-    g_logPath = std::filesystem::path(folder) / L"NextDLNAPlayer" / L"Logs";
-    std::error_code ec;
-    std::filesystem::create_directories(g_logPath, ec);
-    g_logPath /= fileName;
-    if (std::filesystem::exists(g_logPath, ec) && std::filesystem::file_size(g_logPath, ec) > 1024 * 1024) {
-        std::filesystem::rename(g_logPath, g_logPath.wstring() + L".old", ec);
-    }
+    if (FAILED(SHGetFolderPathW(nullptr, csidl, nullptr, SHGFP_TYPE_CURRENT, folder))) return {};
+    return (std::filesystem::path(folder) / L"NextDLNAPlayer" / L"Logs").wstring();
 }
 
-void Log(std::wstring_view message) {
+void InitializeLog(std::wstring_view fileName, bool systemLog, LogLevel minLevel) {
+    const std::wstring dir = GetLogDirectory(systemLog);
+    if (dir.empty()) return;
     std::lock_guard lock(g_logMutex);
-    if (g_logPath.empty()) return;
+    if (g_logStream.is_open()) {
+        g_logStream.flush();
+        g_logStream.close();
+    }
+    g_logMinLevel.store(static_cast<int>(minLevel), std::memory_order_relaxed);
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    g_logPath = std::filesystem::path(dir) / fileName;
+    g_logBytes = std::filesystem::exists(g_logPath, ec) ? std::filesystem::file_size(g_logPath, ec) : 0;
+    RotateLogIfNeededLocked();
+    EnsureLogOpenLocked();
+}
+
+void SetLogLevel(LogLevel level) {
+    g_logMinLevel.store(static_cast<int>(level), std::memory_order_relaxed);
+}
+
+void Log(std::wstring_view message, LogLevel level) {
+    if (static_cast<int>(level) < g_logMinLevel.load(std::memory_order_relaxed)) return;
+    std::lock_guard lock(g_logMutex);
+    EnsureLogOpenLocked();
+    if (!g_logStream.is_open()) return;
     SYSTEMTIME now{};
     GetLocalTime(&now);
-    std::ofstream stream(g_logPath, std::ios::app | std::ios::binary);
-    if (!stream) return;
     char timestamp[64]{};
     sprintf_s(timestamp, "%04u-%02u-%02u %02u:%02u:%02u.%03u ", now.wYear, now.wMonth, now.wDay,
               now.wHour, now.wMinute, now.wSecond, now.wMilliseconds);
-    stream << timestamp << WideToUtf8(message) << "\r\n";
+    const std::string line = std::string(timestamp) + LevelTag(level) + WideToUtf8(message) + "\r\n";
+    g_logStream.write(line.data(), static_cast<std::streamsize>(line.size()));
+    g_logBytes += line.size();
+    if (level >= LogLevel::Warn) {
+        g_logStream.flush();
+    }
+}
+
+void LogDebug(std::wstring_view message) {
+    Log(message, LogLevel::Debug);
+}
+
+void LogWarn(std::wstring_view message) {
+    Log(message, LogLevel::Warn);
+}
+
+void FlushLog() {
+    std::lock_guard lock(g_logMutex);
+    if (g_logStream.is_open()) g_logStream.flush();
 }
 
 std::wstring HresultText(HRESULT hr) {
@@ -258,7 +378,7 @@ std::wstring HresultText(HRESULT hr) {
 }
 
 void LogError(std::wstring_view operation, HRESULT hr) {
-    Log(std::wstring(operation) + L": " + HresultText(hr));
+    Log(std::wstring(operation) + L": " + HresultText(hr), LogLevel::Error);
 }
 
 } // namespace app

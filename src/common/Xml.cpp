@@ -2,6 +2,7 @@
 
 #include <Shlwapi.h>
 #include <XmlLite.h>
+#include <unordered_set>
 
 namespace app {
 namespace {
@@ -24,17 +25,31 @@ public:
         reader_->SetProperty(XmlReaderProperty_DtdProcessing, DtdProcessing_Prohibit);
     }
 
-    std::wstring FirstText(std::wstring_view wanted) {
-        if (!reader_) return {};
-        while (true) {
+    std::unordered_map<std::wstring, std::wstring> CollectFirstTexts(
+        const std::vector<std::wstring_view>& wanted) {
+        std::unordered_map<std::wstring, std::wstring> results;
+        if (!reader_ || wanted.empty()) return results;
+        std::unordered_set<std::wstring> remaining;
+        remaining.reserve(wanted.size());
+        for (const auto name : wanted) remaining.emplace(name);
+
+        while (!remaining.empty()) {
             XmlNodeType type = XmlNodeType_None;
-            if (FAILED(reader_->Read(&type)) || type == XmlNodeType_None) return {};
+            if (FAILED(reader_->Read(&type)) || type == XmlNodeType_None) break;
             if (type != XmlNodeType_Element) continue;
             const wchar_t* local = nullptr;
-            if (FAILED(reader_->GetLocalName(&local, nullptr)) || !local || wanted != local) continue;
-            if (reader_->IsEmptyElement()) return {};
-            return ReadElementText();
+            if (FAILED(reader_->GetLocalName(&local, nullptr)) || !local) continue;
+            const auto it = remaining.find(local);
+            if (it == remaining.end()) continue;
+            std::wstring key = *it;
+            remaining.erase(it);
+            if (reader_->IsEmptyElement()) {
+                results.emplace(std::move(key), L"");
+            } else {
+                results.emplace(std::move(key), ReadElementText());
+            }
         }
+        return results;
     }
 
 private:
@@ -65,18 +80,28 @@ private:
 };
 } // namespace
 
-std::wstring XmlElementText(std::wstring_view xml, std::wstring_view localName) {
+std::unordered_map<std::wstring, std::wstring> XmlParseElements(
+    std::wstring_view xml, const std::vector<std::wstring_view>& localNames) {
     XmlReader reader(xml);
-    return reader.FirstText(localName);
+    return reader.CollectFirstTexts(localNames);
+}
+
+std::wstring XmlElementText(std::wstring_view xml, std::wstring_view localName) {
+    auto values = XmlParseElements(xml, {localName});
+    const auto it = values.find(std::wstring(localName));
+    return it != values.end() ? it->second : L"";
 }
 
 MediaMetadata ParseDidlMetadata(std::wstring_view didl) {
     MediaMetadata metadata;
     if (didl.empty()) return metadata;
-    metadata.title = XmlElementText(didl, L"title");
-    metadata.artist = XmlElementText(didl, L"artist");
-    metadata.album = XmlElementText(didl, L"album");
-    metadata.albumArtUri = XmlElementText(didl, L"albumArtURI");
+    auto values = XmlParseElements(didl, {L"title", L"artist", L"album", L"albumArtURI"});
+    if (const auto it = values.find(L"title"); it != values.end()) metadata.title = std::move(it->second);
+    if (const auto it = values.find(L"artist"); it != values.end()) metadata.artist = std::move(it->second);
+    if (const auto it = values.find(L"album"); it != values.end()) metadata.album = std::move(it->second);
+    if (const auto it = values.find(L"albumArtURI"); it != values.end()) {
+        metadata.albumArtUri = std::move(it->second);
+    }
     return metadata;
 }
 
