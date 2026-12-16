@@ -37,7 +37,7 @@ public:
     bool Muted() const { return muted_; }
     HRESULT SetExclusiveFullscreen(bool enabled);
     void Resize(UINT width, UINT height);
-    void RenderFrame();
+    void RenderFrame(bool forcePresent = false);
 
     STDMETHODIMP QueryInterface(REFIID iid, void** object) override;
     STDMETHODIMP_(ULONG) AddRef() override;
@@ -46,7 +46,10 @@ public:
 
 private:
     HRESULT CreateDeviceAndSwapChain(HWND window);
+    HRESULT CreateSwapChainTargets();
+    void ReleaseSwapChainTargets();
     HRESULT CreateMediaEngine(HWND eventWindow);
+    HRESULT RecoverDevice();
 
     std::atomic<ULONG> refCount_{1};
     HWND videoWindow_ = nullptr;
@@ -56,12 +59,14 @@ private:
     DWORD volume_ = 80;
     bool muted_ = false;
     bool resizePending_ = false;
-    UINT width_ = 0;
-    UINT height_ = 0;
+    UINT width_ = 1;
+    UINT height_ = 1;
 
     Microsoft::WRL::ComPtr<ID3D11Device> device_;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;
-    Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain_;
+    Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain_;
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer_;
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderTarget_;
     Microsoft::WRL::ComPtr<IMFDXGIDeviceManager> dxgiManager_;
     Microsoft::WRL::ComPtr<IMFMediaEngine> engine_;
 };

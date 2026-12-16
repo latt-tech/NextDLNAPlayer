@@ -2,7 +2,9 @@
 param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
-    [string]$LlvmRoot = ""
+    [string]$LlvmRoot = "",
+    [switch]$SkipInstaller,
+    [switch]$SkipTests
 )
 
 $ErrorActionPreference = "Stop"
@@ -59,11 +61,17 @@ foreach ($tool in @($llvmRc, $llvmAr, $llvmRanlib)) {
 
 $cmakeCommand = Get-Command "cmake.exe" -ErrorAction SilentlyContinue
 $cmake = if ($cmakeCommand) { $cmakeCommand.Source } else { "" }
+$ctestCommand = Get-Command "ctest.exe" -ErrorAction SilentlyContinue
+$ctest = if ($ctestCommand) { $ctestCommand.Source } else { "" }
 $ninjaCommand = Get-Command "ninja.exe" -ErrorAction SilentlyContinue
 $ninja = if ($ninjaCommand) { $ninjaCommand.Source } else { "" }
 if ($vsInstall) {
     if (-not $cmake) { $cmake = Join-Path $vsInstall "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" }
+    if (-not $ctest) { $ctest = Join-Path $vsInstall "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\ctest.exe" }
     if (-not $ninja) { $ninja = Join-Path $vsInstall "Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe" }
+}
+if (-not $ctest -and $cmake) {
+    $ctest = Join-Path (Split-Path -Parent $cmake) "ctest.exe"
 }
 if (-not (Test-Path $cmake)) { throw "未找到 CMake 3.24+。" }
 if (-not (Test-Path $ninja)) { throw "未找到 Ninja。请安装 Ninja，或使用包含 CMake/Ninja 组件的 Visual Studio。" }
@@ -89,8 +97,21 @@ if ($lldLink) {
 if ($LASTEXITCODE -ne 0) { throw "CMake/LLVM 配置失败。" }
 & $cmake --build $build --config $Configuration --parallel
 if ($LASTEXITCODE -ne 0) { throw "clang++ 编译失败。" }
+
+if (-not $SkipTests -and (Test-Path $ctest)) {
+    & $ctest --test-dir $build --output-on-failure
+    if ($LASTEXITCODE -ne 0) { throw "单元测试失败。" }
+}
+
 & $cmake --install $build --config $Configuration --prefix $dist
 if ($LASTEXITCODE -ne 0) { throw "生成 dist 目录失败。" }
+
+Write-Host "LLVM clang++ 构建完成：$dist"
+
+if ($SkipInstaller) {
+    Write-Host "已跳过 Inno Setup 安装包生成（-SkipInstaller）。"
+    exit 0
+}
 
 $iscc = ""
 $isccCommand = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
@@ -100,11 +121,10 @@ if (-not $iscc) {
         Sort-Object Name -Descending | Select-Object -First 1
     if ($isccInstall) { $iscc = Join-Path $isccInstall.FullName "ISCC.exe" }
 }
-if (-not (Test-Path $iscc)) { throw "未找到 Inno Setup 的 ISCC.exe，请安装 Inno Setup 7。" }
+if (-not (Test-Path $iscc)) { throw "未找到 Inno Setup 的 ISCC.exe，请安装 Inno Setup，或使用 -SkipInstaller 参数仅编译可执行文件。" }
 
 $iss = Join-Path $root "installer\NextDLNAPlayer.iss"
 & $iscc $iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup 安装包编译失败。" }
 
-Write-Host "LLVM clang++ 构建完成：$dist"
 Write-Host "安装包：$(Join-Path $dist 'installer\NextDLNAPlayer-Setup-1.0.0.exe')"

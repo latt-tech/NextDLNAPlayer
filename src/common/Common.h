@@ -42,10 +42,11 @@ inline constexpr wchar_t kServiceName[] = L"NextDLNAPlayerService";
 inline constexpr wchar_t kPlayerWindowClass[] = L"NextDLNAPlayer.PlayerWindow";
 inline constexpr wchar_t kSettingsWindowClass[] = L"NextDLNAPlayer.SettingsHost";
 inline constexpr wchar_t kSettingsChangedMessage[] = L"NextDLNAPlayer.SettingsChanged";
+inline constexpr wchar_t kGracefulStopMessage[] = L"NextDLNAPlayer.GracefulStop";
 inline constexpr wchar_t kPlayerSingleInstanceMutex[] = L"Local\\NextDLNAPlayer.Player";
 inline constexpr wchar_t kSettingsSingleInstanceMutex[] = L"Local\\NextDLNAPlayer.Settings";
 
-// Posted to the player window; lParam owns the command's heap-allocated payload.
+// Posted to the player window; lParam owns the command's heap-allocated payload where applicable.
 inline constexpr UINT kDmSetUri = WM_APP + 1;
 inline constexpr UINT kDmPlay = WM_APP + 2;
 inline constexpr UINT kDmPause = WM_APP + 3;
@@ -55,11 +56,19 @@ inline constexpr UINT kDmVolume = WM_APP + 6;
 inline constexpr UINT kDmMute = WM_APP + 7;
 inline constexpr UINT kDmMediaEngineEvent = WM_APP + 8;
 inline constexpr UINT kDmRenderFrame = WM_APP + 9;
+inline constexpr UINT kDmSetNextUri = WM_APP + 10;
 
 enum class DisplayMode : DWORD {
     Windowed = 0,
     Fullscreen = 1,
     Exclusive = 2,
+};
+
+enum class LogLevel : int {
+    Debug = 0,
+    Info = 1,
+    Warn = 2,
+    Error = 3,
 };
 
 struct Settings {
@@ -81,6 +90,7 @@ struct MediaMetadata {
 
 Settings LoadSettings();
 bool SaveSettings(const Settings& settings, std::wstring* error = nullptr);
+bool SaveAudioSettings(DWORD volume, bool muted);
 std::wstring GetModulePath();
 std::wstring GetModuleDirectory();
 std::wstring Utf8ToWide(std::string_view value);
@@ -88,13 +98,22 @@ std::string WideToUtf8(std::wstring_view value);
 std::wstring Trim(std::wstring_view value);
 std::wstring XmlEscape(std::wstring_view value);
 std::wstring XmlElementText(std::wstring_view xml, std::wstring_view localName);
+std::unordered_map<std::wstring, std::wstring> XmlParseElements(
+    std::wstring_view xml, const std::vector<std::wstring_view>& localNames);
 MediaMetadata ParseDidlMetadata(std::wstring_view didl);
 std::wstring SecondsToRelativeTime(double seconds);
 double RelativeTimeToSeconds(std::wstring_view value);
+RECT ComputeLetterboxRect(UINT videoWidth, UINT videoHeight, UINT targetWidth, UINT targetHeight);
 
-void InitializeLog(std::wstring_view fileName, bool systemLog = false);
-void Log(std::wstring_view message);
+void InitializeLog(std::wstring_view fileName, bool systemLog = false,
+                   LogLevel minLevel = LogLevel::Info);
+void SetLogLevel(LogLevel level);
+void Log(std::wstring_view message, LogLevel level = LogLevel::Info);
+void LogDebug(std::wstring_view message);
+void LogWarn(std::wstring_view message);
 void LogError(std::wstring_view operation, HRESULT hr);
+void FlushLog();
+std::wstring GetLogDirectory(bool systemLog = false);
 std::wstring HresultText(HRESULT hr);
 
 class SingleInstance final {

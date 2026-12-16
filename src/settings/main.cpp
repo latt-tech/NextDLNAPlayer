@@ -15,6 +15,7 @@ public:
         instance_ = instance;
         taskbarCreatedMessage_ = RegisterWindowMessageW(L"TaskbarCreated");
         settingsChangedMessage_ = RegisterWindowMessageW(kSettingsChangedMessage);
+        gracefulStopMessage_ = RegisterWindowMessageW(kGracefulStopMessage);
         WNDCLASSEXW windowClass{sizeof(windowClass)};
         windowClass.hInstance = instance_;
         windowClass.lpfnWndProc = &SettingsHost::WindowProc;
@@ -57,7 +58,12 @@ private:
 
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
         if (message == taskbarCreatedMessage_) {
-            AddTrayIcon();
+            trayAdded_ = false;
+            AddTrayIcon(true);
+            return 0;
+        }
+        if (message == gracefulStopMessage_) {
+            DestroyWindow(host_);
             return 0;
         }
         switch (message) {
@@ -171,11 +177,15 @@ private:
             return;
         }
         SetDlgItemTextW(dialog_, IDC_STATUS, L"设置已应用，DLNA 监听器已刷新。");
-        AddTrayIcon();
-        PostMessageW(HWND_BROADCAST, settingsChangedMessage_, 0, 0);
+        AddTrayIcon(false);
+        if (const HWND player = FindWindowW(kPlayerWindowClass, nullptr)) {
+            PostMessageW(player, settingsChangedMessage_, 0, 0);
+        } else {
+            PostMessageW(HWND_BROADCAST, settingsChangedMessage_, 0, 0);
+        }
     }
 
-    void AddTrayIcon() {
+    void AddTrayIcon(bool forceAdd = true) {
         const Settings settings = LoadSettings();
         NOTIFYICONDATAW data{sizeof(data)};
         data.hWnd = host_;
@@ -185,8 +195,11 @@ private:
         data.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
         const std::wstring tip = settings.friendlyName + L" - 后台运行中";
         wcscpy_s(data.szTip, tip.c_str());
+        if (!forceAdd && trayAdded_ && Shell_NotifyIconW(NIM_MODIFY, &data)) {
+            return;
+        }
         Shell_NotifyIconW(NIM_DELETE, &data);
-        Shell_NotifyIconW(NIM_ADD, &data);
+        trayAdded_ = Shell_NotifyIconW(NIM_ADD, &data) != FALSE;
     }
 
     void RemoveTrayIcon() {
@@ -194,6 +207,7 @@ private:
         data.hWnd = host_;
         data.uID = kTrayIconId;
         Shell_NotifyIconW(NIM_DELETE, &data);
+        trayAdded_ = false;
     }
 
     void ShowTrayMenu() {
@@ -215,6 +229,8 @@ private:
     HWND dialog_ = nullptr;
     UINT taskbarCreatedMessage_ = 0;
     UINT settingsChangedMessage_ = 0;
+    UINT gracefulStopMessage_ = 0;
+    bool trayAdded_ = false;
 };
 } // namespace
 } // namespace app
@@ -241,6 +257,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 1;
     }
     const int result = host.Run();
+    FlushLog();
     CoUninitialize();
     return result;
 }

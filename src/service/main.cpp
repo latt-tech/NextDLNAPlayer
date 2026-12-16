@@ -5,14 +5,17 @@
 #include <WtsApi32.h>
 
 #include <iostream>
+#include <map>
 
 namespace app {
 namespace {
+
 // 仅用于升级时移除旧品牌服务，避免它继续拉起旧版进程。
 constexpr wchar_t kLegacyServiceName[] = L"MyDLNAPlayerService";
 SERVICE_STATUS g_serviceStatus{};
 SERVICE_STATUS_HANDLE g_serviceStatusHandle = nullptr;
 HANDLE g_stopEvent = nullptr;
+HANDLE g_sessionChangeEvent = nullptr;
 
 void ReportStatus(DWORD state, DWORD win32ExitCode = NO_ERROR, DWORD waitHint = 0) {
     static DWORD checkpoint = 1;
@@ -20,7 +23,10 @@ void ReportStatus(DWORD state, DWORD win32ExitCode = NO_ERROR, DWORD waitHint = 
     g_serviceStatus.dwCurrentState = state;
     g_serviceStatus.dwWin32ExitCode = win32ExitCode;
     g_serviceStatus.dwWaitHint = waitHint;
-    g_serviceStatus.dwControlsAccepted = state == SERVICE_START_PENDING ? 0 : SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN;
+    g_serviceStatus.dwControlsAccepted =
+        state == SERVICE_START_PENDING
+            ? 0
+            : (SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN | SERVICE_ACCEPT_SESSIONCHANGE);
     if (state == SERVICE_RUNNING || state == SERVICE_STOPPED) {
         g_serviceStatus.dwCheckPoint = 0;
     } else {
@@ -35,6 +41,10 @@ DWORD WINAPI ServiceControlHandler(DWORD control, DWORD, void*, void*) {
         if (g_stopEvent) SetEvent(g_stopEvent);
         return NO_ERROR;
     }
+    if (control == SERVICE_CONTROL_SESSIONCHANGE) {
+        if (g_sessionChangeEvent) SetEvent(g_sessionChangeEvent);
+        return NO_ERROR;
+    }
     if (control == SERVICE_CONTROL_INTERROGATE) {
         ReportStatus(g_serviceStatus.dwCurrentState);
         return NO_ERROR;
@@ -47,36 +57,41 @@ bool SamePath(std::wstring_view left, std::wstring_view right) {
                                 static_cast<int>(right.size()), TRUE) == CSTR_EQUAL;
 }
 
-DWORD FindProcessInSession(const std::wstring& executablePath, DWORD sessionId) {
+HANDLE OpenExistingProcessInSession(const std::wstring& executablePath, DWORD sessionId, DWORD* outPid) {
     HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snapshot == INVALID_HANDLE_VALUE) return 0;
+    if (snapshot == INVALID_HANDLE_VALUE) return nullptr;
     PROCESSENTRY32W entry{sizeof(entry)};
-    DWORD result = 0;
+    HANDLE found = nullptr;
     if (Process32FirstW(snapshot, &entry)) {
+        std::wstring path(32768, L'\0');
         do {
-            const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
-            if (!process) continue;
             DWORD processSession = MAXDWORD;
-            std::wstring path(32768, L'\0');
+            if (!ProcessIdToSessionId(entry.th32ProcessID, &processSession) ||
+                processSession != sessionId) {
+                continue;
+            }
+            const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE,
+                                               FALSE, entry.th32ProcessID);
+            if (!process) continue;
             DWORD pathLength = static_cast<DWORD>(path.size());
-            if (ProcessIdToSessionId(entry.th32ProcessID, &processSession) && processSession == sessionId &&
-                QueryFullProcessImageNameW(process, 0, path.data(), &pathLength)) {
-                path.resize(pathLength);
-                if (SamePath(path, executablePath)) result = entry.th32ProcessID;
+            if (QueryFullProcessImageNameW(process, 0, path.data(), &pathLength) &&
+                SamePath(std::wstring_view(path.data(), pathLength), executablePath)) {
+                found = process;
+                if (outPid) *outPid = entry.th32ProcessID;
+                break;
             }
             CloseHandle(process);
-            if (result) break;
         } while (Process32NextW(snapshot, &entry));
     }
     CloseHandle(snapshot);
-    return result;
+    return found;
 }
 
-bool LaunchInSession(DWORD sessionId, const std::wstring& executablePath) {
+HANDLE LaunchInSession(DWORD sessionId, const std::wstring& executablePath, DWORD* outPid) {
     HANDLE userToken = nullptr;
     if (!WTSQueryUserToken(sessionId, &userToken)) {
         LogError(L"WTSQueryUserToken failed", HRESULT_FROM_WIN32(GetLastError()));
-        return false;
+        return nullptr;
     }
     HANDLE primaryToken = nullptr;
     BOOL duplicated = DuplicateTokenEx(userToken, MAXIMUM_ALLOWED, nullptr, SecurityImpersonation,
@@ -84,7 +99,7 @@ bool LaunchInSession(DWORD sessionId, const std::wstring& executablePath) {
     CloseHandle(userToken);
     if (!duplicated) {
         LogError(L"DuplicateTokenEx failed", HRESULT_FROM_WIN32(GetLastError()));
-        return false;
+        return nullptr;
     }
 
     void* environment = nullptr;
@@ -99,40 +114,49 @@ bool LaunchInSession(DWORD sessionId, const std::wstring& executablePath) {
     startup.dwFlags = STARTF_USESHOWWINDOW;
     startup.wShowWindow = SW_HIDE;
     PROCESS_INFORMATION process{};
-    const BOOL created = CreateProcessAsUserW(primaryToken, executablePath.c_str(), command.data(), nullptr,
-                                              nullptr, FALSE, CREATE_UNICODE_ENVIRONMENT | CREATE_DEFAULT_ERROR_MODE,
-                                              environment, workingDirectory.c_str(), &startup, &process);
+    const BOOL created = CreateProcessAsUserW(
+        primaryToken, executablePath.c_str(), command.data(), nullptr, nullptr, FALSE,
+        CREATE_UNICODE_ENVIRONMENT | CREATE_DEFAULT_ERROR_MODE, environment,
+        workingDirectory.c_str(), &startup, &process);
     const DWORD launchError = created ? ERROR_SUCCESS : GetLastError();
     if (environment) DestroyEnvironmentBlock(environment);
     CloseHandle(primaryToken);
     if (!created) {
         LogError(L"CreateProcessAsUser failed for " + executablePath, HRESULT_FROM_WIN32(launchError));
-        return false;
+        return nullptr;
     }
     CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
-    Log(L"Launched session " + std::to_wstring(sessionId) + L": " + executablePath);
-    return true;
+    if (outPid) *outPid = process.dwProcessId;
+    Log(L"Launched session " + std::to_wstring(sessionId) + L" (pid " +
+        std::to_wstring(process.dwProcessId) + L"): " + executablePath);
+    return process.hProcess;
 }
 
-void TerminateManagedProcesses(const std::vector<std::wstring>& executablePaths) {
+void RequestGracefulStopInSessions() {
+    const UINT stopMsg = RegisterWindowMessageW(kGracefulStopMessage);
+    if (stopMsg != 0) {
+        PostMessageW(HWND_BROADCAST, stopMsg, 0, 0);
+    }
+}
+
+void TerminateRemainingProcesses(const std::vector<std::wstring>& executablePaths) {
     HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE) return;
     PROCESSENTRY32W entry{sizeof(entry)};
     if (Process32FirstW(snapshot, &entry)) {
+        std::wstring path(32768, L'\0');
         do {
             HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE,
                                          FALSE, entry.th32ProcessID);
             if (!process) continue;
-            std::wstring path(32768, L'\0');
             DWORD pathLength = static_cast<DWORD>(path.size());
             if (QueryFullProcessImageNameW(process, 0, path.data(), &pathLength)) {
-                path.resize(pathLength);
+                const std::wstring_view image(path.data(), pathLength);
                 const bool managed = std::any_of(executablePaths.begin(), executablePaths.end(),
-                    [&](const std::wstring& executable) { return SamePath(path, executable); });
+                                                 [&](const std::wstring& exe) { return SamePath(image, exe); });
                 if (managed) {
                     TerminateProcess(process, 0);
-                    WaitForSingleObject(process, 3000);
+                    WaitForSingleObject(process, 2000);
                 }
             }
             CloseHandle(process);
@@ -150,38 +174,157 @@ public:
         };
     }
 
-    void Run() {
-        Log(L"NextDLNAPlayer service supervisor started");
-        while (WaitForSingleObject(g_stopEvent, 0) == WAIT_TIMEOUT) {
-            RefreshSessions();
-            if (WaitForSingleObject(g_stopEvent, 5000) != WAIT_TIMEOUT) break;
+    ~Supervisor() {
+        for (auto& [key, entry] : tracked_) {
+            if (entry.handle) CloseHandle(entry.handle);
         }
-        TerminateManagedProcesses(executables_);
+        tracked_.clear();
+    }
+
+    void Run() {
+        Log(L"NextDLNAPlayer service supervisor started (event-driven)");
+        while (WaitForSingleObject(g_stopEvent, 0) == WAIT_TIMEOUT) {
+            ReapExitedChildren();
+            EnsureActiveSessionProcesses();
+
+            std::vector<HANDLE> waitHandles;
+            waitHandles.reserve(2 + tracked_.size());
+            waitHandles.push_back(g_stopEvent);
+            waitHandles.push_back(g_sessionChangeEvent);
+            for (const auto& [key, entry] : tracked_) {
+                if (entry.handle && waitHandles.size() < MAXIMUM_WAIT_OBJECTS) {
+                    waitHandles.push_back(entry.handle);
+                }
+            }
+
+            const DWORD timeoutMs = ComputeNextWaitMs();
+            const DWORD result = WaitForMultipleObjects(
+                static_cast<DWORD>(waitHandles.size()), waitHandles.data(), FALSE, timeoutMs);
+            if (result == WAIT_OBJECT_0) break;
+        }
+
+        GracefulShutdownChildren();
         Log(L"NextDLNAPlayer service supervisor stopped");
+        FlushLog();
     }
 
 private:
-    void RefreshSessions() {
+    struct TrackedKey {
+        DWORD sessionId = 0;
+        size_t exeIndex = 0;
+        bool operator<(const TrackedKey& other) const {
+            return std::tie(sessionId, exeIndex) < std::tie(other.sessionId, other.exeIndex);
+        }
+    };
+
+    struct TrackedProcess {
+        HANDLE handle = nullptr;
+        DWORD pid = 0;
+        unsigned rapidFailCount = 0;
+        std::chrono::steady_clock::time_point lastLaunch{};
+        std::chrono::steady_clock::time_point nextRetry{};
+    };
+
+    DWORD ComputeNextWaitMs() const {
+        DWORD waitMs = 60000; // 60s 低频兜底检查；平时完全靠句柄事件零轮询唤醒
+        const auto now = std::chrono::steady_clock::now();
+        for (const auto& [key, entry] : tracked_) {
+            if (!entry.handle && entry.nextRetry > now) {
+                const auto remain =
+                    std::chrono::duration_cast<std::chrono::milliseconds>(entry.nextRetry - now).count();
+                waitMs = (std::min)(waitMs, static_cast<DWORD>((std::max)(100LL, remain)));
+            }
+        }
+        return waitMs;
+    }
+
+    void ReapExitedChildren() {
+        const auto now = std::chrono::steady_clock::now();
+        for (auto& [key, entry] : tracked_) {
+            if (!entry.handle) continue;
+            if (WaitForSingleObject(entry.handle, 0) == WAIT_OBJECT_0) {
+                DWORD exitCode = 0;
+                GetExitCodeProcess(entry.handle, &exitCode);
+                CloseHandle(entry.handle);
+                entry.handle = nullptr;
+                entry.pid = 0;
+
+                const auto aliveMs =
+                    std::chrono::duration_cast<std::chrono::milliseconds>(now - entry.lastLaunch).count();
+                if (aliveMs < 3000) {
+                    ++entry.rapidFailCount;
+                    static constexpr unsigned kBackoffSec[] = {1, 2, 5, 15, 30};
+                    const unsigned sec =
+                        kBackoffSec[(std::min)(entry.rapidFailCount - 1,
+                                               static_cast<unsigned>(std::size(kBackoffSec) - 1))];
+                    entry.nextRetry = now + std::chrono::seconds(sec);
+                    LogWarn(L"Managed process exited rapidly (code=" + std::to_wstring(exitCode) +
+                            L"), backing off " + std::to_wstring(sec) + L"s");
+                } else {
+                    entry.rapidFailCount = 0;
+                    entry.nextRetry = now;
+                    Log(L"Managed process exited (code=" + std::to_wstring(exitCode) + L"), restarting");
+                }
+            }
+        }
+    }
+
+    void EnsureActiveSessionProcesses() {
         WTS_SESSION_INFOW* sessions = nullptr;
         DWORD count = 0;
         if (!WTSEnumerateSessionsW(WTS_CURRENT_SERVER_HANDLE, 0, 1, &sessions, &count)) {
             LogError(L"WTSEnumerateSessions failed", HRESULT_FROM_WIN32(GetLastError()));
             return;
         }
+        const auto now = std::chrono::steady_clock::now();
         for (DWORD index = 0; index < count; ++index) {
             if (sessions[index].State != WTSActive || sessions[index].SessionId == 0) continue;
-            for (const auto& executable : executables_) {
+            const DWORD sessionId = sessions[index].SessionId;
+            for (size_t exeIdx = 0; exeIdx < executables_.size(); ++exeIdx) {
+                const auto& executable = executables_[exeIdx];
                 if (!std::filesystem::exists(executable)) continue;
-                if (!FindProcessInSession(executable, sessions[index].SessionId)) {
-                    LaunchInSession(sessions[index].SessionId, executable);
+                const TrackedKey key{sessionId, exeIdx};
+                auto& entry = tracked_[key];
+                if (entry.handle) continue;
+                if (now < entry.nextRetry) continue;
+
+                // 先检查是否已有同路径进程在该会话中运行，避免重复拉起
+                DWORD existingPid = 0;
+                if (HANDLE existing = OpenExistingProcessInSession(executable, sessionId, &existingPid)) {
+                    entry.handle = existing;
+                    entry.pid = existingPid;
+                    entry.lastLaunch = now;
+                    continue;
+                }
+
+                DWORD pid = 0;
+                if (HANDLE launched = LaunchInSession(sessionId, executable, &pid)) {
+                    entry.handle = launched;
+                    entry.pid = pid;
+                    entry.lastLaunch = now;
+                } else {
+                    entry.nextRetry = now + std::chrono::seconds(5);
                 }
             }
         }
         WTSFreeMemory(sessions);
     }
 
+    void GracefulShutdownChildren() {
+        RequestGracefulStopInSessions();
+        std::vector<HANDLE> handles;
+        for (const auto& [key, entry] : tracked_) {
+            if (entry.handle) handles.push_back(entry.handle);
+        }
+        if (!handles.empty()) {
+            WaitForMultipleObjects(static_cast<DWORD>(handles.size()), handles.data(), TRUE, 3000);
+        }
+        TerminateRemainingProcesses(executables_);
+    }
+
     std::wstring directory_;
     std::vector<std::wstring> executables_;
+    std::map<TrackedKey, TrackedProcess> tracked_;
 };
 
 void WINAPI ServiceMain(DWORD, wchar_t**) {
@@ -189,7 +332,12 @@ void WINAPI ServiceMain(DWORD, wchar_t**) {
     if (!g_serviceStatusHandle) return;
     ReportStatus(SERVICE_START_PENDING, NO_ERROR, 5000);
     g_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!g_stopEvent) {
+    g_sessionChangeEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (!g_stopEvent || !g_sessionChangeEvent) {
+        if (g_stopEvent) CloseHandle(g_stopEvent);
+        if (g_sessionChangeEvent) CloseHandle(g_sessionChangeEvent);
+        g_stopEvent = nullptr;
+        g_sessionChangeEvent = nullptr;
         ReportStatus(SERVICE_STOPPED, GetLastError());
         return;
     }
@@ -198,12 +346,15 @@ void WINAPI ServiceMain(DWORD, wchar_t**) {
         Supervisor supervisor;
         supervisor.Run();
     } catch (const std::exception& error) {
-        Log(L"Service exception: " + Utf8ToWide(error.what()));
+        Log(L"Service exception: " + Utf8ToWide(error.what()), LogLevel::Error);
     } catch (...) {
-        Log(L"Unknown service exception");
+        Log(L"Unknown service exception", LogLevel::Error);
     }
     CloseHandle(g_stopEvent);
+    CloseHandle(g_sessionChangeEvent);
     g_stopEvent = nullptr;
+    g_sessionChangeEvent = nullptr;
+    FlushLog();
     ReportStatus(SERVICE_STOPPED);
 }
 
@@ -227,7 +378,7 @@ void RemoveLegacyService(SC_HANDLE manager) {
     if (removed) {
         std::wcout << L"已移除旧版 MyDLNAPlayer 服务。" << std::endl;
     } else if (error != ERROR_SERVICE_MARKED_FOR_DELETE) {
-        Log(L"Failed to remove legacy service: " + std::to_wstring(error));
+        LogWarn(L"Failed to remove legacy service: " + std::to_wstring(error));
     }
 }
 
@@ -239,9 +390,10 @@ int InstallService() {
     }
     RemoveLegacyService(manager);
     const std::wstring binary = Quote(GetModulePath());
-    SC_HANDLE service = CreateServiceW(manager, kServiceName, L"NextDLNAPlayer 后台守护服务",
-        SERVICE_ALL_ACCESS, SERVICE_WIN32_OWN_PROCESS, SERVICE_AUTO_START, SERVICE_ERROR_NORMAL,
-        binary.c_str(), nullptr, nullptr, nullptr, nullptr, nullptr);
+    SC_HANDLE service = CreateServiceW(
+        manager, kServiceName, L"NextDLNAPlayer 后台守护服务", SERVICE_ALL_ACCESS,
+        SERVICE_WIN32_OWN_PROCESS, SERVICE_AUTO_START, SERVICE_ERROR_NORMAL, binary.c_str(),
+        nullptr, nullptr, nullptr, nullptr, nullptr);
     if (!service && GetLastError() == ERROR_SERVICE_EXISTS) {
         service = OpenServiceW(manager, kServiceName, SERVICE_ALL_ACCESS);
         if (service) {
@@ -305,6 +457,7 @@ int UninstallService() {
     std::wcout << L"NextDLNAPlayer 服务已停止并卸载。" << std::endl;
     return 0;
 }
+
 } // namespace
 } // namespace app
 
@@ -320,6 +473,7 @@ int wmain(int argc, wchar_t** argv) {
     if (!StartServiceCtrlDispatcherW(table)) {
         const DWORD error = GetLastError();
         LogError(L"StartServiceCtrlDispatcher failed", HRESULT_FROM_WIN32(error));
+        FlushLog();
         if (error == ERROR_FAILED_SERVICE_CONTROLLER_CONNECT) {
             std::wcerr << L"请使用 --install 安装服务，或由 Windows 服务控制管理器启动。" << std::endl;
         }
