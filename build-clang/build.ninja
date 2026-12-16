@@ -12,7 +12,7 @@
 
 # =============================================================================
 # Project: NextDLNAPlayer
-# Configurations: Release
+# Configurations: Debug
 # =============================================================================
 
 #############################################
@@ -24,7 +24,7 @@ ninja_required_version = 1.5
 #############################################
 # Set configuration variable for custom commands.
 
-CONFIGURATION = Release
+CONFIGURATION = Debug
 # =============================================================================
 # Include auxiliary files.
 
@@ -49,11 +49,11 @@ cmake_ninja_workdir = D$:/projects/NextDLNAPlayer/build-clang/
 
 build cmake_object_order_depends_target_NextDLNACommon: phony || .
 
-build CMakeFiles/NextDLNACommon.dir/src/common/Common.cpp.obj: CXX_COMPILER__NextDLNACommon_unscanned_Release D$:/projects/NextDLNAPlayer/src/common/Common.cpp || cmake_object_order_depends_target_NextDLNACommon
-  CONFIG = Release
+build CMakeFiles/NextDLNACommon.dir/src/common/Common.cpp.obj: CXX_COMPILER__NextDLNACommon_unscanned_Debug D$:/projects/NextDLNAPlayer/src/common/Common.cpp || cmake_object_order_depends_target_NextDLNACommon
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNACommon.dir\src\common\Common.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
   INCLUDES = -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNACommon.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNACommon.dir\src\common
@@ -61,11 +61,11 @@ build CMakeFiles/NextDLNACommon.dir/src/common/Common.cpp.obj: CXX_COMPILER__Nex
   TARGET_PDB = NextDLNACommon.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNACommon.dir
 
-build CMakeFiles/NextDLNACommon.dir/src/common/Xml.cpp.obj: CXX_COMPILER__NextDLNACommon_unscanned_Release D$:/projects/NextDLNAPlayer/src/common/Xml.cpp || cmake_object_order_depends_target_NextDLNACommon
-  CONFIG = Release
+build CMakeFiles/NextDLNACommon.dir/src/common/Xml.cpp.obj: CXX_COMPILER__NextDLNACommon_unscanned_Debug D$:/projects/NextDLNAPlayer/src/common/Xml.cpp || cmake_object_order_depends_target_NextDLNACommon
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNACommon.dir\src\common\Xml.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
   INCLUDES = -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNACommon.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNACommon.dir\src\common
@@ -81,9 +81,9 @@ build CMakeFiles/NextDLNACommon.dir/src/common/Xml.cpp.obj: CXX_COMPILER__NextDL
 #############################################
 # Link the static library NextDLNACommon.lib
 
-build NextDLNACommon.lib: CXX_STATIC_LIBRARY_LINKER__NextDLNACommon_Release CMakeFiles/NextDLNACommon.dir/src/common/Common.cpp.obj CMakeFiles/NextDLNACommon.dir/src/common/Xml.cpp.obj
-  CONFIG = Release
-  LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt
+build NextDLNACommon.lib: CXX_STATIC_LIBRARY_LINKER__NextDLNACommon_Debug CMakeFiles/NextDLNACommon.dir/src/common/Common.cpp.obj CMakeFiles/NextDLNACommon.dir/src/common/Xml.cpp.obj
+  CONFIG = Debug
+  LANGUAGE_COMPILE_FLAGS = -O0 -g -Xclang -gcodeview -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd
   OBJECT_DIR = CMakeFiles\NextDLNACommon.dir
   POST_BUILD = cd .
   PRE_LINK = cd .
@@ -93,67 +93,131 @@ build NextDLNACommon.lib: CXX_STATIC_LIBRARY_LINKER__NextDLNACommon_Release CMak
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNACommon.dir
 
 # =============================================================================
+# Object build statements for STATIC_LIBRARY target NextDLNAProtocol
+
+
+#############################################
+# Order-only phony target for NextDLNAProtocol
+
+build cmake_object_order_depends_target_NextDLNAProtocol: phony || cmake_object_order_depends_target_NextDLNACommon
+
+build CMakeFiles/NextDLNAProtocol.dir/src/player/DlnaProtocol.cpp.obj: CXX_COMPILER__NextDLNAProtocol_unscanned_Debug D$:/projects/NextDLNAPlayer/src/player/DlnaProtocol.cpp || cmake_object_order_depends_target_NextDLNAProtocol
+  CONFIG = Debug
+  DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
+  DEP_FILE = CMakeFiles\NextDLNAProtocol.dir\src\player\DlnaProtocol.cpp.obj.d
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
+  OBJECT_DIR = CMakeFiles\NextDLNAProtocol.dir
+  OBJECT_FILE_DIR = CMakeFiles\NextDLNAProtocol.dir\src\player
+  TARGET_COMPILE_PDB = CMakeFiles\NextDLNAProtocol.dir\NextDLNAProtocol.pdb
+  TARGET_PDB = NextDLNAProtocol.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAProtocol.dir
+
+
+# =============================================================================
+# Link build statements for STATIC_LIBRARY target NextDLNAProtocol
+
+
+#############################################
+# Link the static library NextDLNAProtocol.lib
+
+build NextDLNAProtocol.lib: CXX_STATIC_LIBRARY_LINKER__NextDLNAProtocol_Debug CMakeFiles/NextDLNAProtocol.dir/src/player/DlnaProtocol.cpp.obj || NextDLNACommon.lib
+  CONFIG = Debug
+  LANGUAGE_COMPILE_FLAGS = -O0 -g -Xclang -gcodeview -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd
+  OBJECT_DIR = CMakeFiles\NextDLNAProtocol.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\NextDLNAProtocol.dir\NextDLNAProtocol.pdb
+  TARGET_FILE = NextDLNAProtocol.lib
+  TARGET_PDB = NextDLNAProtocol.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAProtocol.dir
+
+# =============================================================================
 # Object build statements for EXECUTABLE target NextDLNAPlayer
 
 
 #############################################
 # Order-only phony target for NextDLNAPlayer
 
-build cmake_object_order_depends_target_NextDLNAPlayer: phony || cmake_object_order_depends_target_NextDLNACommon
+build cmake_object_order_depends_target_NextDLNAPlayer: phony || cmake_object_order_depends_target_NextDLNACommon cmake_object_order_depends_target_NextDLNAProtocol
 
-build CMakeFiles/NextDLNAPlayer.dir/src/player/main.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Release D$:/projects/NextDLNAPlayer/src/player/main.cpp || cmake_object_order_depends_target_NextDLNAPlayer
-  CONFIG = Release
+build CMakeFiles/NextDLNAPlayer.dir/src/player/main.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Debug D$:/projects/NextDLNAPlayer/src/player/main.cpp || cmake_object_order_depends_target_NextDLNAPlayer
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNAPlayer.dir\src\player\main.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
-  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/common
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayer.dir\src\player
   TARGET_COMPILE_PDB = CMakeFiles\NextDLNAPlayer.dir\
   TARGET_PDB = bin\NextDLNAPlayer.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAPlayer.dir
 
-build CMakeFiles/NextDLNAPlayer.dir/src/player/PlayerWindow.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Release D$:/projects/NextDLNAPlayer/src/player/PlayerWindow.cpp || cmake_object_order_depends_target_NextDLNAPlayer
-  CONFIG = Release
+build CMakeFiles/NextDLNAPlayer.dir/src/player/PlayerWindow.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Debug D$:/projects/NextDLNAPlayer/src/player/PlayerWindow.cpp || cmake_object_order_depends_target_NextDLNAPlayer
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNAPlayer.dir\src\player\PlayerWindow.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
-  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/common
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayer.dir\src\player
   TARGET_COMPILE_PDB = CMakeFiles\NextDLNAPlayer.dir\
   TARGET_PDB = bin\NextDLNAPlayer.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAPlayer.dir
 
-build CMakeFiles/NextDLNAPlayer.dir/src/player/MediaEnginePlayer.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Release D$:/projects/NextDLNAPlayer/src/player/MediaEnginePlayer.cpp || cmake_object_order_depends_target_NextDLNAPlayer
-  CONFIG = Release
+build CMakeFiles/NextDLNAPlayer.dir/src/player/MediaEnginePlayer.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Debug D$:/projects/NextDLNAPlayer/src/player/MediaEnginePlayer.cpp || cmake_object_order_depends_target_NextDLNAPlayer
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNAPlayer.dir\src\player\MediaEnginePlayer.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
-  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/common
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayer.dir\src\player
   TARGET_COMPILE_PDB = CMakeFiles\NextDLNAPlayer.dir\
   TARGET_PDB = bin\NextDLNAPlayer.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAPlayer.dir
 
-build CMakeFiles/NextDLNAPlayer.dir/src/player/DlnaRenderer.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Release D$:/projects/NextDLNAPlayer/src/player/DlnaRenderer.cpp || cmake_object_order_depends_target_NextDLNAPlayer
-  CONFIG = Release
+build CMakeFiles/NextDLNAPlayer.dir/src/player/NetworkAdapter.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Debug D$:/projects/NextDLNAPlayer/src/player/NetworkAdapter.cpp || cmake_object_order_depends_target_NextDLNAPlayer
+  CONFIG = Debug
+  DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
+  DEP_FILE = CMakeFiles\NextDLNAPlayer.dir\src\player\NetworkAdapter.cpp.obj.d
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
+  OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
+  OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayer.dir\src\player
+  TARGET_COMPILE_PDB = CMakeFiles\NextDLNAPlayer.dir\
+  TARGET_PDB = bin\NextDLNAPlayer.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAPlayer.dir
+
+build CMakeFiles/NextDLNAPlayer.dir/src/player/DlnaRenderer.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Debug D$:/projects/NextDLNAPlayer/src/player/DlnaRenderer.cpp || cmake_object_order_depends_target_NextDLNAPlayer
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNAPlayer.dir\src\player\DlnaRenderer.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
-  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/common
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayer.dir\src\player
   TARGET_COMPILE_PDB = CMakeFiles\NextDLNAPlayer.dir\
   TARGET_PDB = bin\NextDLNAPlayer.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAPlayer.dir
 
-build CMakeFiles/NextDLNAPlayer.dir/resources/player.rc.res: RC_COMPILER__NextDLNAPlayer_unscanned_Release D$:/projects/NextDLNAPlayer/resources/player.rc || cmake_object_order_depends_target_NextDLNAPlayer
-  CONFIG = Release
+build CMakeFiles/NextDLNAPlayer.dir/src/player/ChromecastRenderer.cpp.obj: CXX_COMPILER__NextDLNAPlayer_unscanned_Debug D$:/projects/NextDLNAPlayer/src/player/ChromecastRenderer.cpp || cmake_object_order_depends_target_NextDLNAPlayer
+  CONFIG = Debug
+  DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
+  DEP_FILE = CMakeFiles\NextDLNAPlayer.dir\src\player\ChromecastRenderer.cpp.obj.d
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
+  OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
+  OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayer.dir\src\player
+  TARGET_COMPILE_PDB = CMakeFiles\NextDLNAPlayer.dir\
+  TARGET_PDB = bin\NextDLNAPlayer.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAPlayer.dir
+
+build CMakeFiles/NextDLNAPlayer.dir/resources/player.rc.res: RC_COMPILER__NextDLNAPlayer_unscanned_Debug D$:/projects/NextDLNAPlayer/resources/player.rc || cmake_object_order_depends_target_NextDLNAPlayer
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNAPlayer.dir\resources\player.rc.res.d
-  INCLUDES = -I D:/projects/NextDLNAPlayer/resources -I D:/projects/NextDLNAPlayer/src/common
+  INCLUDES = -I D:/projects/NextDLNAPlayer/resources -I D:/projects/NextDLNAPlayer/src/player -I D:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayer.dir\resources
   TARGET_COMPILE_PDB = CMakeFiles\NextDLNAPlayer.dir\
@@ -168,11 +232,11 @@ build CMakeFiles/NextDLNAPlayer.dir/resources/player.rc.res: RC_COMPILER__NextDL
 #############################################
 # Link the executable bin\NextDLNAPlayer.exe
 
-build bin/NextDLNAPlayer.exe: CXX_EXECUTABLE_LINKER__NextDLNAPlayer_Release CMakeFiles/NextDLNAPlayer.dir/src/player/main.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/PlayerWindow.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/MediaEnginePlayer.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/DlnaRenderer.cpp.obj CMakeFiles/NextDLNAPlayer.dir/resources/player.rc.res | NextDLNACommon.lib || NextDLNACommon.lib
-  CONFIG = Release
-  FLAGS = -O3 -DNDEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt
-  LINK_FLAGS = -fuse-ld=lld -Xlinker /subsystem:windows -fuse-ld=lld-link
-  LINK_LIBRARIES = NextDLNACommon.lib  -ld3d11.lib  -ldxgi.lib  -lmfplat.lib  -lmfuuid.lib  -lshcore.lib  -lcomctl32.lib  -liphlpapi.lib  -lws2_32.lib  -lshlwapi.lib  -lxmllite.lib  -lole32.lib  -lshell32.lib  -luser32.lib  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames
+build bin/NextDLNAPlayer.exe: CXX_EXECUTABLE_LINKER__NextDLNAPlayer_Debug CMakeFiles/NextDLNAPlayer.dir/src/player/main.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/PlayerWindow.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/MediaEnginePlayer.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/NetworkAdapter.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/DlnaRenderer.cpp.obj CMakeFiles/NextDLNAPlayer.dir/src/player/ChromecastRenderer.cpp.obj CMakeFiles/NextDLNAPlayer.dir/resources/player.rc.res | NextDLNAProtocol.lib NextDLNACommon.lib || NextDLNACommon.lib NextDLNAProtocol.lib
+  CONFIG = Debug
+  FLAGS = -O0 -g -Xclang -gcodeview -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd
+  LINK_FLAGS = -fuse-ld=lld -Xlinker /subsystem:windows -Wl,/DYNAMICBASE -Wl,/NXCOMPAT -Wl,/HIGHENTROPYVA -fuse-ld=lld-link
+  LINK_LIBRARIES = NextDLNAProtocol.lib  -ld3d11.lib  -ldxgi.lib  -lmfplat.lib  -lmfuuid.lib  -lshcore.lib  -lcomctl32.lib  -liphlpapi.lib  -lbcrypt.lib  -lcrypt32.lib  NextDLNACommon.lib  -lws2_32.lib  -lshlwapi.lib  -lxmllite.lib  -lole32.lib  -lshell32.lib  -luser32.lib  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames
   OBJECT_DIR = CMakeFiles\NextDLNAPlayer.dir
   POST_BUILD = cd .
   PRE_LINK = cd .
@@ -191,11 +255,11 @@ build bin/NextDLNAPlayer.exe: CXX_EXECUTABLE_LINKER__NextDLNAPlayer_Release CMak
 
 build cmake_object_order_depends_target_NextDLNASettings: phony || cmake_object_order_depends_target_NextDLNACommon
 
-build CMakeFiles/NextDLNASettings.dir/src/settings/main.cpp.obj: CXX_COMPILER__NextDLNASettings_unscanned_Release D$:/projects/NextDLNAPlayer/src/settings/main.cpp || cmake_object_order_depends_target_NextDLNASettings
-  CONFIG = Release
+build CMakeFiles/NextDLNASettings.dir/src/settings/main.cpp.obj: CXX_COMPILER__NextDLNASettings_unscanned_Debug D$:/projects/NextDLNAPlayer/src/settings/main.cpp || cmake_object_order_depends_target_NextDLNASettings
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNASettings.dir\src\settings\main.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
   INCLUDES = -ID:/projects/NextDLNAPlayer/resources -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNASettings.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNASettings.dir\src\settings
@@ -203,8 +267,8 @@ build CMakeFiles/NextDLNASettings.dir/src/settings/main.cpp.obj: CXX_COMPILER__N
   TARGET_PDB = bin\NextDLNASettings.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNASettings.dir
 
-build CMakeFiles/NextDLNASettings.dir/resources/settings.rc.res: RC_COMPILER__NextDLNASettings_unscanned_Release D$:/projects/NextDLNAPlayer/resources/settings.rc || cmake_object_order_depends_target_NextDLNASettings
-  CONFIG = Release
+build CMakeFiles/NextDLNASettings.dir/resources/settings.rc.res: RC_COMPILER__NextDLNASettings_unscanned_Debug D$:/projects/NextDLNAPlayer/resources/settings.rc || cmake_object_order_depends_target_NextDLNASettings
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNASettings.dir\resources\settings.rc.res.d
   INCLUDES = -I D:/projects/NextDLNAPlayer/resources -I D:/projects/NextDLNAPlayer/src/common
@@ -222,10 +286,10 @@ build CMakeFiles/NextDLNASettings.dir/resources/settings.rc.res: RC_COMPILER__Ne
 #############################################
 # Link the executable bin\NextDLNASettings.exe
 
-build bin/NextDLNASettings.exe: CXX_EXECUTABLE_LINKER__NextDLNASettings_Release CMakeFiles/NextDLNASettings.dir/src/settings/main.cpp.obj CMakeFiles/NextDLNASettings.dir/resources/settings.rc.res | NextDLNACommon.lib || NextDLNACommon.lib
-  CONFIG = Release
-  FLAGS = -O3 -DNDEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt
-  LINK_FLAGS = -fuse-ld=lld -Xlinker /subsystem:windows -fuse-ld=lld-link
+build bin/NextDLNASettings.exe: CXX_EXECUTABLE_LINKER__NextDLNASettings_Debug CMakeFiles/NextDLNASettings.dir/src/settings/main.cpp.obj CMakeFiles/NextDLNASettings.dir/resources/settings.rc.res | NextDLNACommon.lib || NextDLNACommon.lib
+  CONFIG = Debug
+  FLAGS = -O0 -g -Xclang -gcodeview -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd
+  LINK_FLAGS = -fuse-ld=lld -Xlinker /subsystem:windows -Wl,/DYNAMICBASE -Wl,/NXCOMPAT -Wl,/HIGHENTROPYVA -fuse-ld=lld-link
   LINK_LIBRARIES = NextDLNACommon.lib  -lcomctl32.lib  -lws2_32.lib  -lshlwapi.lib  -lxmllite.lib  -lole32.lib  -lshell32.lib  -luser32.lib  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames
   OBJECT_DIR = CMakeFiles\NextDLNASettings.dir
   POST_BUILD = cd .
@@ -245,11 +309,11 @@ build bin/NextDLNASettings.exe: CXX_EXECUTABLE_LINKER__NextDLNASettings_Release 
 
 build cmake_object_order_depends_target_NextDLNAPlayerService: phony || cmake_object_order_depends_target_NextDLNACommon
 
-build CMakeFiles/NextDLNAPlayerService.dir/src/service/main.cpp.obj: CXX_COMPILER__NextDLNAPlayerService_unscanned_Release D$:/projects/NextDLNAPlayer/src/service/main.cpp || cmake_object_order_depends_target_NextDLNAPlayerService
-  CONFIG = Release
+build CMakeFiles/NextDLNAPlayerService.dir/src/service/main.cpp.obj: CXX_COMPILER__NextDLNAPlayerService_unscanned_Debug D$:/projects/NextDLNAPlayer/src/service/main.cpp || cmake_object_order_depends_target_NextDLNAPlayerService
+  CONFIG = Debug
   DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
   DEP_FILE = CMakeFiles\NextDLNAPlayerService.dir\src\service\main.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17 -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt -Wall -Wextra -Wpedantic
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
   INCLUDES = -ID:/projects/NextDLNAPlayer/src/common
   OBJECT_DIR = CMakeFiles\NextDLNAPlayerService.dir
   OBJECT_FILE_DIR = CMakeFiles\NextDLNAPlayerService.dir\src\service
@@ -265,10 +329,10 @@ build CMakeFiles/NextDLNAPlayerService.dir/src/service/main.cpp.obj: CXX_COMPILE
 #############################################
 # Link the executable bin\NextDLNAPlayerService.exe
 
-build bin/NextDLNAPlayerService.exe: CXX_EXECUTABLE_LINKER__NextDLNAPlayerService_Release CMakeFiles/NextDLNAPlayerService.dir/src/service/main.cpp.obj | NextDLNACommon.lib || NextDLNACommon.lib
-  CONFIG = Release
-  FLAGS = -O3 -DNDEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmt
-  LINK_FLAGS = -fuse-ld=lld -Xlinker /subsystem:console -fuse-ld=lld-link
+build bin/NextDLNAPlayerService.exe: CXX_EXECUTABLE_LINKER__NextDLNAPlayerService_Debug CMakeFiles/NextDLNAPlayerService.dir/src/service/main.cpp.obj | NextDLNACommon.lib || NextDLNACommon.lib
+  CONFIG = Debug
+  FLAGS = -O0 -g -Xclang -gcodeview -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd
+  LINK_FLAGS = -fuse-ld=lld -Xlinker /subsystem:console -Wl,/DYNAMICBASE -Wl,/NXCOMPAT -Wl,/HIGHENTROPYVA -fuse-ld=lld-link
   LINK_LIBRARIES = NextDLNACommon.lib  -lwtsapi32.lib  -luserenv.lib  -ladvapi32.lib  -lws2_32.lib  -lshlwapi.lib  -lxmllite.lib  -lole32.lib  -lshell32.lib  -luser32.lib  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames
   OBJECT_DIR = CMakeFiles\NextDLNAPlayerService.dir
   POST_BUILD = cd .
@@ -278,6 +342,61 @@ build bin/NextDLNAPlayerService.exe: CXX_EXECUTABLE_LINKER__NextDLNAPlayerServic
   TARGET_IMPLIB = NextDLNAPlayerService.lib
   TARGET_PDB = bin\NextDLNAPlayerService.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\NextDLNAPlayerService.dir
+
+# =============================================================================
+# Object build statements for EXECUTABLE target NextDLNATests
+
+
+#############################################
+# Order-only phony target for NextDLNATests
+
+build cmake_object_order_depends_target_NextDLNATests: phony || cmake_object_order_depends_target_NextDLNACommon cmake_object_order_depends_target_NextDLNAProtocol
+
+build CMakeFiles/NextDLNATests.dir/tests/UnitTests.cpp.obj: CXX_COMPILER__NextDLNATests_unscanned_Debug D$:/projects/NextDLNAPlayer/tests/UnitTests.cpp || cmake_object_order_depends_target_NextDLNATests
+  CONFIG = Debug
+  DEFINES = -DNOMINMAX -DNTDDI_VERSION=0x0A000000 -DUNICODE -DWIN32_LEAN_AND_MEAN -DWINVER=0x0A00 -D_UNICODE -D_WIN32_WINNT=0x0A00
+  DEP_FILE = CMakeFiles\NextDLNATests.dir\tests\UnitTests.cpp.obj.d
+  FLAGS = -O0 -g -Xclang -gcodeview -std=c++17 -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd -Wall -Wextra -Wpedantic
+  INCLUDES = -ID:/projects/NextDLNAPlayer/src/player -ID:/projects/NextDLNAPlayer/src/common
+  OBJECT_DIR = CMakeFiles\NextDLNATests.dir
+  OBJECT_FILE_DIR = CMakeFiles\NextDLNATests.dir\tests
+  TARGET_COMPILE_PDB = CMakeFiles\NextDLNATests.dir\
+  TARGET_PDB = bin\NextDLNATests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\NextDLNATests.dir
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target NextDLNATests
+
+
+#############################################
+# Link the executable bin\NextDLNATests.exe
+
+build bin/NextDLNATests.exe: CXX_EXECUTABLE_LINKER__NextDLNATests_Debug CMakeFiles/NextDLNATests.dir/tests/UnitTests.cpp.obj | NextDLNAProtocol.lib NextDLNACommon.lib || NextDLNACommon.lib NextDLNAProtocol.lib
+  CONFIG = Debug
+  FLAGS = -O0 -g -Xclang -gcodeview -D_DEBUG -Xclang -flto-visibility-public-std -D_MT -Xclang --dependent-lib=libcmtd
+  LINK_FLAGS = -fuse-ld=lld -Xlinker /subsystem:console -fuse-ld=lld-link
+  LINK_LIBRARIES = NextDLNAProtocol.lib  NextDLNACommon.lib  -lws2_32.lib  -lshlwapi.lib  -lxmllite.lib  -lole32.lib  -lshell32.lib  -luser32.lib  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames
+  OBJECT_DIR = CMakeFiles\NextDLNATests.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\NextDLNATests.dir\
+  TARGET_FILE = bin\NextDLNATests.exe
+  TARGET_IMPLIB = NextDLNATests.lib
+  TARGET_PDB = bin\NextDLNATests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\NextDLNATests.dir
+
+
+#############################################
+# Utility command for test
+
+build CMakeFiles/test.util: CUSTOM_COMMAND
+  COMMAND = C:\Windows\system32\cmd.exe /C "cd /D D:\projects\NextDLNAPlayer\build-clang && "D:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\ctest.exe" "
+  DESC = Running tests...
+  pool = console
+  restat = 1
+
+build test: phony CMakeFiles/test.util
 
 
 #############################################
@@ -357,9 +476,15 @@ build NextDLNAPlayerService: phony bin/NextDLNAPlayerService.exe
 
 build NextDLNAPlayerService.exe: phony bin/NextDLNAPlayerService.exe
 
+build NextDLNAProtocol: phony NextDLNAProtocol.lib
+
 build NextDLNASettings: phony bin/NextDLNASettings.exe
 
 build NextDLNASettings.exe: phony bin/NextDLNASettings.exe
+
+build NextDLNATests: phony bin/NextDLNATests.exe
+
+build NextDLNATests.exe: phony bin/NextDLNATests.exe
 
 # =============================================================================
 # Folder targets.
@@ -369,7 +494,7 @@ build NextDLNASettings.exe: phony bin/NextDLNASettings.exe
 #############################################
 # Folder: D:/projects/NextDLNAPlayer/build-clang
 
-build all: phony NextDLNACommon.lib bin/NextDLNAPlayer.exe bin/NextDLNASettings.exe bin/NextDLNAPlayerService.exe
+build all: phony NextDLNACommon.lib NextDLNAProtocol.lib bin/NextDLNAPlayer.exe bin/NextDLNASettings.exe bin/NextDLNAPlayerService.exe bin/NextDLNATests.exe
 
 # =============================================================================
 # Built-in targets
@@ -378,7 +503,7 @@ build all: phony NextDLNACommon.lib bin/NextDLNAPlayer.exe bin/NextDLNASettings.
 #############################################
 # Re-run CMake if any of its inputs changed.
 
-build build.ninja D$:/projects/NextDLNAPlayer/build-clang/cmake_install.cmake: RERUN_CMAKE | CMakeCache.txt CMakeFiles/4.2.3-msvc3/CMakeCXXCompiler.cmake CMakeFiles/4.2.3-msvc3/CMakeRCCompiler.cmake CMakeFiles/4.2.3-msvc3/CMakeSystem.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCXXCompiler.cmake.in D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCXXCompilerABI.cpp D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCXXInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCommonLanguageInclude.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCompilerIdDetection.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCXXCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompilerABI.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompilerId.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompilerSupport.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineRCCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineSystem.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeFindBinUtils.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeGenericSystem.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeInitializeConfigs.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeLanguageInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeParseImplicitIncludeInfo.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeParseImplicitLinkInfo.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeParseLibraryArchitecture.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeRCCompiler.cmake.in D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeRCInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeSystem.cmake.in D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeSystemSpecificInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeSystemSpecificInitialize.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeTestCXXCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeTestCompilerCommon.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeTestRCCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/ADSP-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/ARMCC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/ARMClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/AppleClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Borland-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/CMakeCommonCompilerMacros.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX-CXXImportStd.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX-FeatureTests.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX-TestableFeatures.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-DetermineCompilerInternal.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-FindBinUtils.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Cray-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/CrayClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Diab-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Embarcadero-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Fujitsu-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/GHS-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/HP-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IAR-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IBMClang-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Intel-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/LCC-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/MSVC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/NVHPC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/NVIDIA-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/OrangeC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/PGI-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/PathScale-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Renesas-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/SCO-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/TI-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/TIClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Tasking-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Watcom-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/XL-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeCXXLinkerInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeCommonLinkerInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeDetermineLinkerId.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeInspectCXXLinker.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/FeatureTesting.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Linker/LLD-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Linker/LLD.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Linker/MSVC.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Linker/Windows-LLD-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Linker/Windows-LLD.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Linker/Windows-MSVC.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Clang-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Clang.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Determine-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Initialize.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/WindowsPaths.cmake D$:/projects/NextDLNAPlayer/CMakeLists.txt
+build build.ninja D$:/projects/NextDLNAPlayer/build-clang/cmake_install.cmake D$:/projects/NextDLNAPlayer/build-clang/CTestTestfile.cmake: RERUN_CMAKE | CMakeCache.txt CMakeFiles/4.2.3-msvc3/CMakeCXXCompiler.cmake CMakeFiles/4.2.3-msvc3/CMakeRCCompiler.cmake CMakeFiles/4.2.3-msvc3/CMakeSystem.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCXXCompiler.cmake.in D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCXXCompilerABI.cpp D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCXXInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCommonLanguageInclude.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeCompilerIdDetection.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCXXCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompilerABI.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompilerId.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineCompilerSupport.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineRCCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeDetermineSystem.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeFindBinUtils.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeGenericSystem.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeInitializeConfigs.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeLanguageInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeParseImplicitIncludeInfo.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeParseImplicitLinkInfo.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeParseLibraryArchitecture.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeRCCompiler.cmake.in D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeRCInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeSystem.cmake.in D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeSystemSpecificInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeSystemSpecificInitialize.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeTestCXXCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeTestCompilerCommon.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/CMakeTestRCCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/ADSP-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/ARMCC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/ARMClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/AppleClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Borland-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/CMakeCommonCompilerMacros.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX-CXXImportStd.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX-FeatureTests.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX-TestableFeatures.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-DetermineCompilerInternal.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang-FindBinUtils.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Clang.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Cray-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/CrayClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Diab-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Embarcadero-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Fujitsu-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/GHS-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/HP-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IAR-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IBMClang-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Intel-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/LCC-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/MSVC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/NVHPC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/NVIDIA-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/OrangeC-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/PGI-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/PathScale-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Renesas-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/SCO-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/TI-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/TIClang-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Tasking-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/Watcom-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/XL-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeCXXLinkerInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeCommonLinkerInformation.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeDetermineLinkerId.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/CMakeInspectCXXLinker.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Internal/FeatureTesting.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Linker/LLD-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Linker/LLD.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Linker/MSVC.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Linker/Windows-LLD-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Linker/Windows-LLD.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Linker/Windows-MSVC.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Clang-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Clang.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Determine-CXX.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows-Initialize.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/Windows.cmake D$:/Program$ Files$ (x86)/Microsoft$ Visual$ Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/WindowsPaths.cmake D$:/projects/NextDLNAPlayer/CMakeLists.txt
   pool = console
 
 

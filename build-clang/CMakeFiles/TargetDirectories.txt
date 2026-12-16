@@ -1,7 +1,10 @@
 D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/NextDLNACommon.dir
+D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/NextDLNAProtocol.dir
 D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/NextDLNAPlayer.dir
 D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/NextDLNASettings.dir
 D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/NextDLNAPlayerService.dir
+D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/NextDLNATests.dir
+D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/test.dir
 D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/edit_cache.dir
 D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/rebuild_cache.dir
 D:/projects/NextDLNAPlayer/build-clang/CMakeFiles/list_install_components.dir

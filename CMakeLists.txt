@@ -47,11 +47,13 @@ add_executable(NextDLNAPlayer WIN32
     src/player/NetworkAdapter.h
     src/player/DlnaRenderer.cpp
     src/player/DlnaRenderer.h
+    src/player/ChromecastRenderer.cpp
+    src/player/ChromecastRenderer.h
     resources/player.rc
 )
 target_include_directories(NextDLNAPlayer PRIVATE resources)
 target_link_libraries(NextDLNAPlayer PRIVATE
-    NextDLNAProtocol d3d11 dxgi mfplat mfuuid shcore comctl32 iphlpapi
+    NextDLNAProtocol d3d11 dxgi mfplat mfuuid shcore comctl32 iphlpapi bcrypt crypt32
 )
 
 add_executable(NextDLNASettings WIN32

@@ -21,7 +21,7 @@ CMAKE_ADDR2LINE:FILEPATH=C:/Users/Whirity404/AppData/Local/Microsoft/WinGet/Pack
 CMAKE_AR:FILEPATH=C:/Users/Whirity404/AppData/Local/Microsoft/WinGet/Packages/MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/llvm-mingw-20260421-ucrt-x86_64/bin/llvm-ar.exe
 
 //No help, variable specified on the command line.
-CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_BUILD_TYPE:STRING=Debug
 
 //CXX compiler
 CMAKE_CXX_COMPILER:STRING=C:/Users/Whirity404/AppData/Local/Microsoft/WinGet/Packages/MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/llvm-mingw-20260421-ucrt-x86_64/bin/clang++.exe

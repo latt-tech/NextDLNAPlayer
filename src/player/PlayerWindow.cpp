@@ -10,6 +10,15 @@ constexpr UINT_PTR kRenderTimer = 1;
 constexpr UINT_PTR kStateTimer = 2;
 constexpr UINT_PTR kAudioSaveTimer = 3;
 
+// Chromecast 专用 Windows 消息（WM_APP + 20 ~ 26），避开 DLNA 的 WM_APP + 1 ~ +10
+constexpr UINT kCcSetUri = WM_APP + 20;
+constexpr UINT kCcPlay = WM_APP + 21;
+constexpr UINT kCcPause = WM_APP + 22;
+constexpr UINT kCcStop = WM_APP + 23;
+constexpr UINT kCcSeek = WM_APP + 24;
+constexpr UINT kCcVolume = WM_APP + 25;
+constexpr UINT kCcMute = WM_APP + 26;
+
 std::wstring StateText(const std::wstring& state) {
     if (state == L"PLAYING") return L"正在播放";
     if (state == L"PAUSED_PLAYBACK") return L"已暂停";
@@ -32,6 +41,7 @@ PlayerWindow::~PlayerWindow() {
         audioSavePending_ = false;
     }
     if (dlna_) dlna_->Stop();
+    if (chromecast_) chromecast_->Stop();
     if (player_) player_->Shutdown();
     FlushLog();
 }
@@ -101,6 +111,29 @@ bool PlayerWindow::Create(HINSTANCE instance, std::wstring* error) {
         LogWarn(L"DLNA start warning: " + networkError);
     }
 
+    // Chromecast 渲染器（使用独立的 Windows 消息以标记来源）
+    DlnaCallbacks ccCallbacks;
+    ccCallbacks.setUri = [this](std::wstring uri, std::wstring metadata) {
+        PostMessageW(hwnd_, kCcSetUri, 0, reinterpret_cast<LPARAM>(new PendingUri{std::move(uri), std::move(metadata)}));
+    };
+    ccCallbacks.play = [this] { PostMessageW(hwnd_, kCcPlay, 0, 0); };
+    ccCallbacks.pause = [this] { PostMessageW(hwnd_, kCcPause, 0, 0); };
+    ccCallbacks.stop = [this] { PostMessageW(hwnd_, kCcStop, 0, 0); };
+    ccCallbacks.seek = [this](std::wstring target) {
+        PostMessageW(hwnd_, kCcSeek, 0, reinterpret_cast<LPARAM>(new std::wstring(std::move(target))));
+    };
+    ccCallbacks.volume = [this](DWORD volume) { PostMessageW(hwnd_, kCcVolume, volume, 0); };
+    ccCallbacks.mute = [this](bool mute) { PostMessageW(hwnd_, kCcMute, mute ? 1 : 0, 0); };
+    ccCallbacks.snapshot = [this] { return Snapshot(); };
+    chromecast_ = std::make_unique<ChromecastRenderer>(std::move(ccCallbacks));
+    std::wstring ccError;
+    if (!chromecast_->Start(settings_, &ccError)) {
+        Log(ccError);
+        MessageBoxW(hwnd_, (ccError + L"\r\nChromecast 接收器启动失败；DLNA 仍可使用。").c_str(),
+                    kProductName, MB_OK | MB_ICONWARNING);
+    }
+
+    SetTimer(hwnd_, kRenderTimer, 16, nullptr);
     SetTimer(hwnd_, kStateTimer, 250, nullptr);
     UpdateTitle();
     return true;
@@ -138,9 +171,13 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         return 0;
     }
     switch (message) {
+    // ===== DLNA 消息 =====
     case kDmSetUri: {
         std::unique_ptr<PendingUri> pending(reinterpret_cast<PendingUri*>(lParam));
-        if (pending) SetUri(std::move(pending->first), std::move(pending->second));
+        if (pending) {
+            EnsureProtocolExclusive(ActiveProtocol::Dlna);
+            SetUri(std::move(pending->first), std::move(pending->second), ActiveProtocol::Dlna);
+        }
         return 0;
     }
     case kDmSetNextUri: {
@@ -148,16 +185,37 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         if (pending) SetNextUri(std::move(pending->first), std::move(pending->second));
         return 0;
     }
-    case kDmPlay: Play(wParam != 0); return 0;
-    case kDmPause: Pause(); return 0;
-    case kDmStop: StopPlayback(); return 0;
+    case kDmPlay: Play(wParam != 0, ActiveProtocol::Dlna); return 0;
+    case kDmPause: Pause(ActiveProtocol::Dlna); return 0;
+    case kDmStop: StopPlayback(ActiveProtocol::Dlna);
     case kDmSeek: {
         std::unique_ptr<std::wstring> target(reinterpret_cast<std::wstring*>(lParam));
-        if (target) Seek(*target);
+        if (target) Seek(*target, ActiveProtocol::Dlna);
         return 0;
     }
     case kDmVolume: SetVolume(static_cast<DWORD>(wParam)); return 0;
     case kDmMute: SetMuted(wParam != 0); return 0;
+
+    // ===== Chromecast 消息 =====
+    case kCcSetUri: {
+        std::unique_ptr<PendingUri> pending(reinterpret_cast<PendingUri*>(lParam));
+        if (pending) {
+            EnsureProtocolExclusive(ActiveProtocol::Chromecast);
+            SetUri(std::move(pending->first), std::move(pending->second), ActiveProtocol::Chromecast);
+        }
+        return 0;
+    }
+    case kCcPlay: Play(false, ActiveProtocol::Chromecast); return 0;
+    case kCcPause: Pause(ActiveProtocol::Chromecast); return 0;
+    case kCcStop: StopPlayback(ActiveProtocol::Chromecast); return 0;
+    case kCcSeek: {
+        std::unique_ptr<std::wstring> target(reinterpret_cast<std::wstring*>(lParam));
+        if (target) Seek(*target, ActiveProtocol::Chromecast);
+        return 0;
+    }
+    case kCcVolume: SetVolume(static_cast<DWORD>(wParam)); return 0;
+    case kCcMute: SetMuted(wParam != 0); return 0;
+
     case kDmMediaEngineEvent: HandleEngineEvent(static_cast<DWORD>(wParam), lParam); return 0;
     case WM_TIMER:
         if (wParam == kRenderTimer && IsWindowVisible(hwnd_)) player_->RenderFrame();
@@ -251,6 +309,7 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             audioSavePending_ = false;
         }
         if (dlna_) dlna_->Stop();
+        if (chromecast_) chromecast_->Stop();
         if (player_) player_->Shutdown();
         FlushLog();
         PostQuitMessage(0);
@@ -261,9 +320,10 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
     return DefWindowProcW(hwnd_, message, wParam, lParam);
 }
 
-void PlayerWindow::SetUri(std::wstring uri, std::wstring metadata) {
+void PlayerWindow::SetUri(std::wstring uri, std::wstring metadata, ActiveProtocol protocol) {
     uri = Trim(uri);
-    Log(L"SetURI: " + uri + L" (metadata " + std::to_wstring(metadata.size()) + L" chars)");
+    Log(L"SetURI: " + uri + L" (metadata " + std::to_wstring(metadata.size()) + L" chars, protocol=" +
+        std::to_wstring(static_cast<int>(protocol)) + L")");
     player_->Stop();
     {
         std::lock_guard lock(stateMutex_);
@@ -280,7 +340,7 @@ void PlayerWindow::SetUri(std::wstring uri, std::wstring metadata) {
         canSeek_ = false;
     }
     UpdateTitle();
-    dlna_->NotifyStateChanged();
+    NotifyBothRenderersStateChanged();
     if (uri.empty()) {
         StopPlayback();
         return;
@@ -313,7 +373,7 @@ void PlayerWindow::SetNextUri(std::wstring uri, std::wstring metadata) {
     nextMetadata_ = std::move(metadata);
 }
 
-void PlayerWindow::Play(bool fromRemote) {
+void PlayerWindow::Play(bool fromRemote, ActiveProtocol protocol) {
     if (fromRemote && suppressInitialRemotePlay_) {
         suppressInitialRemotePlay_ = false;
         const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -326,6 +386,10 @@ void PlayerWindow::Play(bool fromRemote) {
         }
     }
     suppressInitialRemotePlay_ = false;
+    // 协议互斥：DLNA 或 Chromecast 先到先得
+    if (protocol != ActiveProtocol::None && protocol != activeProtocol_) {
+        // 已经在 EnsureProtocolExclusive 中处理过了，这里无需重复
+    }
 
     std::wstring uri;
     std::wstring loaded;
@@ -357,13 +421,13 @@ void PlayerWindow::Play(bool fromRemote) {
     SetTransportState(L"TRANSITIONING");
 }
 
-void PlayerWindow::Pause() {
+void PlayerWindow::Pause(ActiveProtocol protocol) {
     Log(L"Pause requested");
     const HRESULT hr = player_->Pause();
     if (FAILED(hr)) ShowPlaybackError(hr);
 }
 
-void PlayerWindow::StopPlayback() {
+void PlayerWindow::StopPlayback(ActiveProtocol protocol) {
     Log(L"Stop requested");
     suppressInitialRemotePlay_ = false;
     if (player_) player_->Stop();
@@ -378,10 +442,10 @@ void PlayerWindow::StopPlayback() {
     UpdateExecutionState();
     UpdateRenderTimerState();
     UpdateTitle();
-    dlna_->NotifyStateChanged();
+    NotifyBothRenderersStateChanged();
 }
 
-void PlayerWindow::Seek(const std::wstring& target) {
+void PlayerWindow::Seek(const std::wstring& target, ActiveProtocol protocol) {
     const double seconds = RelativeTimeToSeconds(target);
     const HRESULT hr = player_->Seek(seconds);
     if (FAILED(hr)) ShowPlaybackError(hr);
@@ -397,7 +461,7 @@ void PlayerWindow::SetVolume(DWORD volume) {
         settings_.volume = volume;
     }
     ScheduleAudioSettingsSave();
-    dlna_->NotifyStateChanged();
+    NotifyBothRenderersStateChanged();
 }
 
 void PlayerWindow::SetMuted(bool muted) {
@@ -408,7 +472,7 @@ void PlayerWindow::SetMuted(bool muted) {
         settings_.muted = muted;
     }
     ScheduleAudioSettingsSave();
-    dlna_->NotifyStateChanged();
+    NotifyBothRenderersStateChanged();
 }
 
 void PlayerWindow::ScheduleAudioSettingsSave() {
@@ -545,6 +609,11 @@ void PlayerWindow::ReloadSettings() {
         if (!dlna_->Start(settings_, &error)) {
             LogWarn(L"Reload DLNA failed: " + error);
         }
+        // Chromecast 也需要重启（mDNS 和 eureka_info 依赖 friendlyName/uuid）
+        std::wstring ccError;
+        if (!chromecast_->Start(settings_, &ccError)) {
+            Log(ccError);
+        }
     }
     if (IsWindowVisible(hwnd_) && previous.displayMode != settings_.displayMode) {
         ApplyDisplayMode(settings_.displayMode);
@@ -563,7 +632,7 @@ void PlayerWindow::UpdateSnapshotTimes() {
         duration_ = duration;
         position_ = position;
     }
-    if (changed) dlna_->NotifyStateChanged();
+    if (changed) NotifyBothRenderersStateChanged();
 }
 
 void PlayerWindow::SetTransportState(const std::wstring& state) {
@@ -574,7 +643,7 @@ void PlayerWindow::SetTransportState(const std::wstring& state) {
     UpdateTitle();
     UpdateExecutionState();
     UpdateRenderTimerState();
-    dlna_->NotifyStateChanged();
+    NotifyBothRenderersStateChanged();
 }
 
 void PlayerWindow::HandleEngineEvent(DWORD event, LPARAM param) {
@@ -594,7 +663,7 @@ void PlayerWindow::HandleEngineEvent(DWORD event, LPARAM param) {
             std::lock_guard lock(stateMutex_);
             canSeek_ = duration_ > 0;
         }
-        dlna_->NotifyStateChanged();
+        NotifyBothRenderersStateChanged();
         break;
     case MF_MEDIA_ENGINE_EVENT_PLAYING:
         Log(L"Engine: PLAYING");
@@ -649,8 +718,35 @@ void PlayerWindow::ShowPlaybackError(HRESULT hr) {
     UpdateTitle();
     UpdateExecutionState();
     UpdateRenderTimerState();
-    dlna_->NotifyStateChanged();
+    NotifyBothRenderersStateChanged();
     LogError(L"Playback failed", hr);
+}
+
+void PlayerWindow::EnsureProtocolExclusive(ActiveProtocol incoming) {
+    // 当新协议进来时，如果已有其他协议在控制，则先停止当前播放
+    // 实现"同时只能播放一个输入"的互斥逻辑
+    if (incoming == ActiveProtocol::None) return;
+    if (activeProtocol_ == incoming) return;
+
+    if (activeProtocol_ != ActiveProtocol::None) {
+        Log(L"Protocol switch: " + std::to_wstring(static_cast<int>(activeProtocol_)) +
+            L" -> " + std::to_wstring(static_cast<int>(incoming)) +
+            L"，停止当前播放以实现单输入互斥");
+        // 停止当前播放（仅清除 URI，不关闭窗口）
+        if (player_) player_->Stop();
+        {
+            std::lock_guard lock(stateMutex_);
+            transportState_ = uri_.empty() ? L"NO_MEDIA_PRESENT" : L"STOPPED";
+            transportStatus_ = L"OK";
+            position_ = 0;
+        }
+    }
+    activeProtocol_ = incoming;
+}
+
+void PlayerWindow::NotifyBothRenderersStateChanged() {
+    if (dlna_) dlna_->NotifyStateChanged();
+    if (chromecast_) chromecast_->NotifyStateChanged();
 }
 
 } // namespace app

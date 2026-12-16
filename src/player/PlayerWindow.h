@@ -2,9 +2,17 @@
 
 #include "Common.h"
 #include "DlnaRenderer.h"
+#include "ChromecastRenderer.h"
 #include "MediaEnginePlayer.h"
 
 namespace app {
+
+// 标记当前哪个协议在控制播放器，实现单播放源互斥
+enum class ActiveProtocol : int {
+    None = 0,
+    Dlna = 1,
+    Chromecast = 2
+};
 
 class PlayerWindow final {
 public:
@@ -18,12 +26,12 @@ private:
     static LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 
-    void SetUri(std::wstring uri, std::wstring metadata);
+    void SetUri(std::wstring uri, std::wstring metadata, ActiveProtocol protocol = ActiveProtocol::None);
     void SetNextUri(std::wstring uri, std::wstring metadata);
-    void Play(bool fromRemote = false);
-    void Pause();
-    void StopPlayback();
-    void Seek(const std::wstring& target);
+    void Play(bool fromRemote = false, ActiveProtocol protocol = ActiveProtocol::None);
+    void Pause(ActiveProtocol protocol = ActiveProtocol::None);
+    void StopPlayback(ActiveProtocol protocol = ActiveProtocol::None);
+    void Seek(const std::wstring& target, ActiveProtocol protocol = ActiveProtocol::None);
     void SetVolume(DWORD volume);
     void SetMuted(bool muted);
     PlaybackSnapshot Snapshot();
@@ -40,6 +48,10 @@ private:
     void UpdateRenderTimerState();
     void ScheduleAudioSettingsSave();
 
+    // 协议互斥控制
+    void EnsureProtocolExclusive(ActiveProtocol incoming);
+    void NotifyBothRenderersStateChanged();
+
     HINSTANCE instance_ = nullptr;
     HWND hwnd_ = nullptr;
     Settings settings_;
@@ -47,8 +59,10 @@ private:
     WINDOWPLACEMENT windowedPlacement_{sizeof(WINDOWPLACEMENT)};
     Microsoft::WRL::ComPtr<MediaEnginePlayer> player_;
     std::unique_ptr<DlnaRenderer> dlna_;
+    std::unique_ptr<ChromecastRenderer> chromecast_;
     UINT settingsChangedMessage_ = 0;
     UINT gracefulStopMessage_ = 0;
+    ActiveProtocol activeProtocol_ = ActiveProtocol::None;
 
     mutable std::mutex stateMutex_;
     std::wstring uri_;

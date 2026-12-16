@@ -1,0 +1,19 @@
+Start testing: Dec 16 22:35 中國標準時間
+----------------------------------------------------------
+1/1 Testing: NextDLNATests
+1/1 Test: NextDLNATests
+Command: "D:/projects/NextDLNAPlayer/build-clang/bin/NextDLNATests.exe"
+Directory: D:/projects/NextDLNAPlayer/build-clang
+"NextDLNATests" start time: Dec 16 22:35 中國標準時間
+Output:
+----------------------------------------------------------
+All NextDLNATests passed!
+<end of output>
+Test time =   0.80 sec
+----------------------------------------------------------
+Test Passed.
+"NextDLNATests" end time: Dec 16 22:35 中國標準時間
+"NextDLNATests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 16 22:35 中國標準時間
