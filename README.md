@@ -16,5 +16,11 @@
 
 <img width="946" height="861" alt="Snipaste_2026-12-15_10-16-34" src="https://github.com/user-attachments/assets/ded98a28-0b7e-4329-be68-306780375cea" />
 
+<img width="855" height="511" alt="Snipaste_2026-12-16_10-08-07" src="https://github.com/user-attachments/assets/5a7a2ada-11a0-4fb6-95ed-75ffb11f6b0e" />
+
+<img width="666" height="593" alt="Snipaste_2026-12-16_10-08-30" src="https://github.com/user-attachments/assets/ddd79c18-b491-41f7-8389-660ce177e6bb" />
+
+<img width="426" height="976" alt="Snipaste_2026-12-16_10-09-00" src="https://github.com/user-attachments/assets/cc613cda-2c6d-4b9d-aac9-8b83d996a454" />
+
 # 许可证
 This project is under MIT License
