@@ -1,0 +1,213 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: '构建配置'
+        type: choice
+        options: [Release, Debug]
+        default: Release
+      publish_release:
+        description: '构建完成后创建 GitHub Release'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release 标签，例如 v1.0.1；留空则自动使用 v<版本号>'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CONFIGURATION: ${{ inputs.configuration || 'Release' }}
+
+jobs:
+  build:
+    name: Windows x64 / ${{ inputs.configuration || 'Release' }}
+    runs-on: windows-2022
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 解析版本号
+        id: version
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '0.0.0'
+          if ((Get-Content CMakeLists.txt -Raw) -match 'project\s*\(\s*NextDLNAPlayer\s+VERSION\s+([0-9]+\.[0-9]+\.[0-9]+)') {
+              $version = $Matches[1]
+          }
+
+          $tag = ''
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+              $tag = $env:GITHUB_REF_NAME
+              $tagVersion = $tag.TrimStart('v', 'V')
+              if ($tagVersion -match '^[0-9]+\.[0-9]+\.[0-9]+$') {
+                  $version = $tagVersion
+                  # 仅在本 CI 工作区内把标签版本写入构建脚本，保证安装包版本与标签一致
+                  $cmake = Get-Content CMakeLists.txt -Raw
+                  $cmake = [regex]::Replace($cmake, 'project\s*\(\s*NextDLNAPlayer\s+VERSION\s+[0-9]+\.[0-9]+\.[0-9]+', "project(NextDLNAPlayer VERSION $version")
+                  [IO.File]::WriteAllText((Resolve-Path CMakeLists.txt), $cmake, [Text.UTF8Encoding]::new($false))
+
+                  $issPath = 'installer/NextDLNAPlayer.iss'
+                  $iss = Get-Content $issPath -Raw
+                  $iss = [regex]::Replace($iss, '(?m)^AppVersion=.*$', "AppVersion=$version")
+                  $iss = [regex]::Replace($iss, '(?m)^AppVerName=.*$', "AppVerName=NextDLNAPlayer $version")
+                  $iss = [regex]::Replace($iss, '(?m)^OutputBaseFilename=.*$', "OutputBaseFilename=NextDLNAPlayer-Setup-$version")
+                  [IO.File]::WriteAllText((Resolve-Path $issPath), $iss, [Text.UTF8Encoding]::new($false))
+
+                  Write-Host "标签 $tag 已作为安装包版本 $version"
+              } else {
+                  Write-Host "标签 $tag 不是 x.y.z 版本号，安装包沿用项目版本 $version"
+              }
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "VERSION=$version" >> $env:GITHUB_ENV
+          Write-Host "构建版本：$version"
+
+      - name: 准备 LLVM 与构建工具
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $llvmRoot = Join-Path $env:ProgramFiles 'LLVM'
+          if (-not (Test-Path (Join-Path $llvmRoot 'bin\clang++.exe'))) {
+              Write-Host '未找到 LLVM，开始安装 llvm。'
+              choco install llvm -y --no-progress
+              $llvmRoot = Join-Path $env:ProgramFiles 'LLVM'
+          }
+          if (-not (Get-Command 'cmake.exe' -ErrorAction SilentlyContinue)) {
+              choco install cmake -y --no-progress
+          }
+          if (-not (Get-Command 'ninja.exe' -ErrorAction SilentlyContinue)) {
+              choco install ninja -y --no-progress
+          }
+          if (-not (Test-Path (Join-Path $llvmRoot 'bin\clang++.exe'))) {
+              throw "LLVM 安装失败：$llvmRoot\bin\clang++.exe 不存在"
+          }
+          "LLVM_ROOT=$llvmRoot" >> $env:GITHUB_ENV
+          & cmake --version
+          & ninja --version
+          & (Join-Path $llvmRoot 'bin\clang++.exe') --version
+
+      - name: 准备 Inno Setup
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+              Write-Host '未找到 Inno Setup，开始安装 innosetup。'
+              choco install innosetup -y --no-progress
+              $iscc = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
+          }
+
+          $compilerDir = $null
+          $candidates = Get-ChildItem @("${env:ProgramFiles(x86)}", $env:ProgramFiles) -Directory -Filter 'Inno Setup*' -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending
+          foreach ($candidate in $candidates) {
+              if (Test-Path (Join-Path $candidate.FullName 'ISCC.exe')) { $compilerDir = $candidate.FullName; break }
+          }
+          if (-not $compilerDir -and $iscc) { $compilerDir = Split-Path -Parent $iscc.Source }
+          if (-not $compilerDir) { throw '未找到 Inno Setup 编译器 ISCC.exe。' }
+
+          # Inno Setup 6.5+ 已内置官方简体中文语言包，缺失时才下载
+          $isl = Join-Path $compilerDir 'Languages\ChineseSimplified.isl'
+          if (-not (Test-Path $isl)) {
+              Write-Host '缺少 ChineseSimplified.isl，正在下载。'
+              New-Item -ItemType Directory -Force -Path (Split-Path -Parent $isl) | Out-Null
+              Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Files/Languages/ChineseSimplified.isl' -OutFile $isl
+          }
+          Write-Host "ISCC：$(Join-Path $compilerDir 'ISCC.exe')"
+
+      - name: 构建（clang++ + Ninja + Inno Setup）
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\scripts\build.ps1 -Configuration $env:CONFIGURATION -LlvmRoot $env:LLVM_ROOT
+          if ($LASTEXITCODE -ne 0) { throw "构建失败，退出码 $LASTEXITCODE" }
+
+      - name: 整理发布产物
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $binaries = @('dist\NextDLNAPlayer.exe', 'dist\NextDLNASettings.exe', 'dist\NextDLNAPlayerService.exe')
+          foreach ($file in $binaries) {
+              if (-not (Test-Path $file)) { throw "缺少构建产物：$file" }
+          }
+          $installer = Get-ChildItem 'dist\installer\*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $installer) { throw '未生成安装包：dist\installer\*.exe' }
+
+          if (Test-Path 'release') { Remove-Item 'release' -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path 'release' | Out-Null
+          Copy-Item -Path $installer.FullName -Destination 'release' -Force
+
+          $portable = $binaries + @('dist\install.ps1', 'dist\uninstall.ps1')
+          Compress-Archive -Path $portable -DestinationPath "release\NextDLNAPlayer-$env:VERSION-portable-x64.zip" -Force
+
+          Get-ChildItem 'release' | ForEach-Object { Write-Host "产物：$($_.Name) ($($_.Length) 字节)" }
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: NextDLNAPlayer-${{ steps.version.outputs.version }}-${{ inputs.configuration || 'Release' }}-win-x64
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: 发布 Release
+    needs: build
+    if: github.ref_type == 'tag' || inputs.publish_release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: NextDLNAPlayer-${{ needs.build.outputs.version }}-${{ inputs.configuration || 'Release' }}-win-x64
+          path: release
+
+      - name: 解析发布标签
+        id: tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          FALLBACK_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then
+            if [ "$REF_TYPE" = "tag" ]; then
+              TAG="$REF_NAME"
+            else
+              TAG="v$FALLBACK_VERSION"
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "发布标签：$TAG"
+
+      - name: 创建 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: NextDLNAPlayer ${{ needs.build.outputs.version }}
+          files: release/*
+          generate_release_notes: true
