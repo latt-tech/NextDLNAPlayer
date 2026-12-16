@@ -8,6 +8,7 @@
 在托盘可以看到设置图标，点击即可打开设置
 
 <img width="632" height="555" alt="Snipaste_2026-12-16_09-36-56" src="https://github.com/user-attachments/assets/4a6d0341-95d7-4821-82c2-b3f0a243a79c" />
+
 为方便修改设置，这个设置并不能退出，即使使用taskkill将其杀死，也会被服务重新拉起
 
 # 演示
