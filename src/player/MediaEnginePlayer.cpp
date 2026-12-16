@@ -42,8 +42,10 @@ HRESULT MediaEnginePlayer::CreateDeviceAndSwapChain(HWND window) {
     if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&multithread)))) {
         multithread->SetMultithreadProtected(TRUE);
     }
-    hr = MFCreateDXGIDeviceManager(&d3dResetToken_, &dxgiManager_);
-    if (FAILED(hr)) return hr;
+    if (!dxgiManager_) {
+        hr = MFCreateDXGIDeviceManager(&d3dResetToken_, &dxgiManager_);
+        if (FAILED(hr)) return hr;
+    }
     hr = dxgiManager_->ResetDevice(device_.Get(), d3dResetToken_);
     if (FAILED(hr)) return hr;
 
@@ -52,31 +54,52 @@ HRESULT MediaEnginePlayer::CreateDeviceAndSwapChain(HWND window) {
     width_ = static_cast<UINT>((std::max)(1, static_cast<int>(client.right - client.left)));
     height_ = static_cast<UINT>((std::max)(1, static_cast<int>(client.bottom - client.top)));
 
-    DXGI_SWAP_CHAIN_DESC description{};
-    description.BufferDesc.Width = width_;
-    description.BufferDesc.Height = height_;
-    description.BufferDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-    description.BufferDesc.RefreshRate.Numerator = 0;
-    description.BufferDesc.RefreshRate.Denominator = 1;
-    description.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
-    description.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
-    description.SampleDesc.Count = 1;
-    description.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    description.BufferCount = 2;
-    description.OutputWindow = window;
-    description.Windowed = TRUE;
-    description.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
-    description.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
-
     ComPtr<IDXGIDevice> dxgiDevice;
     ComPtr<IDXGIAdapter> adapter;
-    ComPtr<IDXGIFactory> factory;
+    ComPtr<IDXGIFactory2> factory;
     hr = device_.As(&dxgiDevice);
     if (SUCCEEDED(hr)) hr = dxgiDevice->GetAdapter(&adapter);
     if (SUCCEEDED(hr)) hr = adapter->GetParent(IID_PPV_ARGS(&factory));
-    if (SUCCEEDED(hr)) hr = factory->CreateSwapChain(device_.Get(), &description, &swapChain_);
-    if (SUCCEEDED(hr)) factory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
-    return hr;
+    if (FAILED(hr)) return hr;
+
+    DXGI_SWAP_CHAIN_DESC1 desc{};
+    desc.Width = width_;
+    desc.Height = height_;
+    desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    desc.BufferCount = 2;
+    desc.Scaling = DXGI_SCALING_STRETCH;
+    desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+    desc.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+
+    hr = factory->CreateSwapChainForHwnd(device_.Get(), window, &desc, nullptr, nullptr, &swapChain_);
+    if (FAILED(hr)) {
+        desc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+        hr = factory->CreateSwapChainForHwnd(device_.Get(), window, &desc, nullptr, nullptr, &swapChain_);
+    }
+    if (FAILED(hr)) return hr;
+    factory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
+    return CreateSwapChainTargets();
+}
+
+HRESULT MediaEnginePlayer::CreateSwapChainTargets() {
+    ReleaseSwapChainTargets();
+    if (!swapChain_ || !device_) return E_UNEXPECTED;
+    HRESULT hr = swapChain_->GetBuffer(0, IID_PPV_ARGS(&backBuffer_));
+    if (FAILED(hr)) return hr;
+    return device_->CreateRenderTargetView(backBuffer_.Get(), nullptr, &renderTarget_);
+}
+
+void MediaEnginePlayer::ReleaseSwapChainTargets() {
+    if (context_) {
+        context_->OMSetRenderTargets(0, nullptr, nullptr);
+        context_->ClearState();
+        context_->Flush();
+    }
+    renderTarget_.Reset();
+    backBuffer_.Reset();
 }
 
 HRESULT MediaEnginePlayer::CreateMediaEngine(HWND) {
@@ -101,6 +124,18 @@ HRESULT MediaEnginePlayer::CreateMediaEngine(HWND) {
     return S_OK;
 }
 
+HRESULT MediaEnginePlayer::RecoverDevice() {
+    LogWarn(L"DXGI device lost/reset detected, recreating D3D11 device and swap chain...");
+    ReleaseSwapChainTargets();
+    swapChain_.Reset();
+    context_.Reset();
+    device_.Reset();
+    const HRESULT hr = CreateDeviceAndSwapChain(videoWindow_);
+    if (FAILED(hr)) LogError(L"DXGI device recovery failed", hr);
+    else Log(L"DXGI device recovered successfully");
+    return hr;
+}
+
 void MediaEnginePlayer::Shutdown() {
     if (swapChain_) {
         BOOL fullscreen = FALSE;
@@ -108,6 +143,7 @@ void MediaEnginePlayer::Shutdown() {
             swapChain_->SetFullscreenState(FALSE, nullptr);
         }
     }
+    ReleaseSwapChainTargets();
     if (engine_) {
         engine_->Shutdown();
         engine_.Reset();
@@ -212,44 +248,61 @@ void MediaEnginePlayer::Resize(UINT width, UINT height) {
     resizePending_ = true;
 }
 
-void MediaEnginePlayer::RenderFrame() {
+void MediaEnginePlayer::RenderFrame(bool forcePresent) {
     if (!engine_ || !swapChain_ || !context_) return;
-    const bool forceFrame = resizePending_;
+
+    const bool resized = resizePending_;
     if (resizePending_) {
         resizePending_ = false;
-        context_->ClearState();
-        const HRESULT resizeResult = swapChain_->ResizeBuffers(0, width_, height_, DXGI_FORMAT_UNKNOWN,
-                                                                DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH);
+        ReleaseSwapChainTargets();
+        const HRESULT resizeResult = swapChain_->ResizeBuffers(
+            0, width_, height_, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH);
+        if (resizeResult == DXGI_ERROR_DEVICE_REMOVED || resizeResult == DXGI_ERROR_DEVICE_RESET) {
+            RecoverDevice();
+            return;
+        }
         if (FAILED(resizeResult)) {
             LogError(L"DXGI ResizeBuffers failed", resizeResult);
             return;
         }
+        if (FAILED(CreateSwapChainTargets())) return;
     }
+
+    if (!backBuffer_ || !renderTarget_) {
+        if (FAILED(CreateSwapChainTargets())) return;
+    }
+
     LONGLONG presentationTime = 0;
     const HRESULT tick = engine_->OnVideoStreamTick(&presentationTime);
-    if (tick != S_OK && tick != S_FALSE && !forceFrame) return;
-    if (!engine_->HasVideo() || engine_->GetReadyState() < MF_MEDIA_ENGINE_READY_HAVE_CURRENT_DATA) return;
+    if (tick != S_OK && tick != S_FALSE && !resized && !forcePresent) return;
+    if (!engine_->HasVideo() || engine_->GetReadyState() < MF_MEDIA_ENGINE_READY_HAVE_CURRENT_DATA) {
+        return;
+    }
 
-    ComPtr<ID3D11Texture2D> backBuffer;
-    HRESULT hr = swapChain_->GetBuffer(0, IID_PPV_ARGS(&backBuffer));
-    if (FAILED(hr)) return;
-    ComPtr<ID3D11RenderTargetView> renderTarget;
-    hr = device_->CreateRenderTargetView(backBuffer.Get(), nullptr, &renderTarget);
-    if (FAILED(hr)) return;
-    const FLOAT black[4] = {0, 0, 0, 1};
-    context_->OMSetRenderTargets(1, renderTarget.GetAddressOf(), nullptr);
-    context_->ClearRenderTargetView(renderTarget.Get(), black);
+    const FLOAT black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    context_->OMSetRenderTargets(1, renderTarget_.GetAddressOf(), nullptr);
+    context_->ClearRenderTargetView(renderTarget_.Get(), black);
 
+    DWORD videoW = 0;
+    DWORD videoH = 0;
+    if (FAILED(engine_->GetNativeVideoSize(&videoW, &videoH))) {
+        videoW = width_;
+        videoH = height_;
+    }
     const MFVideoNormalizedRect source{0.0f, 0.0f, 1.0f, 1.0f};
-    RECT destination{0, 0, static_cast<LONG>(width_), static_cast<LONG>(height_)};
+    RECT destination = ComputeLetterboxRect(videoW, videoH, width_, height_);
     const MFARGB border{0, 0, 0, 255};
-    hr = engine_->TransferVideoFrame(backBuffer.Get(), &source, &destination, &border);
+    HRESULT hr = engine_->TransferVideoFrame(backBuffer_.Get(), &source, &destination, &border);
     if (FAILED(hr) && hr != MF_E_NOTACCEPTING) {
         LogError(L"TransferVideoFrame failed", hr);
         return;
     }
     hr = swapChain_->Present(1, 0);
-    if (FAILED(hr)) LogError(L"DXGI Present failed", hr);
+    if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
+        RecoverDevice();
+    } else if (FAILED(hr) && hr != DXGI_STATUS_OCCLUDED) {
+        LogError(L"DXGI Present failed", hr);
+    }
 }
 
 STDMETHODIMP MediaEnginePlayer::QueryInterface(REFIID iid, void** object) {

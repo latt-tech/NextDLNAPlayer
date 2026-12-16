@@ -30,19 +30,28 @@ target_link_libraries(NextDLNACommon PUBLIC
     ws2_32 shlwapi xmllite ole32 shell32 user32
 )
 
+add_library(NextDLNAProtocol STATIC
+    src/player/DlnaProtocol.cpp
+    src/player/DlnaProtocol.h
+)
+target_include_directories(NextDLNAProtocol PUBLIC src/player)
+target_link_libraries(NextDLNAProtocol PUBLIC NextDLNACommon)
+
 add_executable(NextDLNAPlayer WIN32
     src/player/main.cpp
     src/player/PlayerWindow.cpp
     src/player/PlayerWindow.h
     src/player/MediaEnginePlayer.cpp
     src/player/MediaEnginePlayer.h
+    src/player/NetworkAdapter.cpp
+    src/player/NetworkAdapter.h
     src/player/DlnaRenderer.cpp
     src/player/DlnaRenderer.h
     resources/player.rc
 )
 target_include_directories(NextDLNAPlayer PRIVATE resources)
 target_link_libraries(NextDLNAPlayer PRIVATE
-    NextDLNACommon d3d11 dxgi mfplat mfuuid shcore comctl32 iphlpapi
+    NextDLNAProtocol d3d11 dxgi mfplat mfuuid shcore comctl32 iphlpapi
 )
 
 add_executable(NextDLNASettings WIN32
@@ -57,10 +66,19 @@ add_executable(NextDLNAPlayerService
 )
 target_link_libraries(NextDLNAPlayerService PRIVATE NextDLNACommon wtsapi32 userenv advapi32)
 
-foreach(target NextDLNACommon NextDLNAPlayer NextDLNASettings NextDLNAPlayerService)
+foreach(target NextDLNACommon NextDLNAProtocol NextDLNAPlayer NextDLNASettings NextDLNAPlayerService)
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
 
+foreach(exe NextDLNAPlayer NextDLNASettings NextDLNAPlayerService)
+    target_link_options(${exe} PRIVATE -Wl,/DYNAMICBASE -Wl,/NXCOMPAT -Wl,/HIGHENTROPYVA)
+endforeach()
+
+enable_testing()
+add_executable(NextDLNATests tests/UnitTests.cpp)
+target_link_libraries(NextDLNATests PRIVATE NextDLNAProtocol)
+target_compile_options(NextDLNATests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME NextDLNATests COMMAND NextDLNATests)
 
 install(TARGETS NextDLNAPlayer NextDLNASettings NextDLNAPlayerService RUNTIME DESTINATION .)
 install(FILES scripts/install.ps1 scripts/uninstall.ps1 DESTINATION .)

@@ -4,9 +4,11 @@
 
 namespace app {
 namespace {
+
 using PendingUri = std::pair<std::wstring, std::wstring>;
 constexpr UINT_PTR kRenderTimer = 1;
 constexpr UINT_PTR kStateTimer = 2;
+constexpr UINT_PTR kAudioSaveTimer = 3;
 
 std::wstring StateText(const std::wstring& state) {
     if (state == L"PLAYING") return L"正在播放";
@@ -15,13 +17,23 @@ std::wstring StateText(const std::wstring& state) {
     if (state == L"STOPPED") return L"已停止";
     return L"等待投屏";
 }
+
 } // namespace
 
 PlayerWindow::PlayerWindow() = default;
 
 PlayerWindow::~PlayerWindow() {
+    if (keepAwakeActive_) {
+        SetThreadExecutionState(ES_CONTINUOUS);
+        keepAwakeActive_ = false;
+    }
+    if (audioSavePending_) {
+        SaveAudioSettings(volume_, muted_);
+        audioSavePending_ = false;
+    }
     if (dlna_) dlna_->Stop();
     if (player_) player_->Shutdown();
+    FlushLog();
 }
 
 bool PlayerWindow::Create(HINSTANCE instance, std::wstring* error) {
@@ -30,8 +42,11 @@ bool PlayerWindow::Create(HINSTANCE instance, std::wstring* error) {
     volume_ = settings_.volume;
     muted_ = settings_.muted;
     settingsChangedMessage_ = RegisterWindowMessageW(kSettingsChangedMessage);
+    gracefulStopMessage_ = RegisterWindowMessageW(kGracefulStopMessage);
 
-    WNDCLASSEXW windowClass{sizeof(windowClass)};
+    WNDCLASSEXW windowClass{};
+    windowClass.cbSize = sizeof(windowClass);
+    windowClass.style = CS_DBLCLKS;
     windowClass.hInstance = instance_;
     windowClass.lpfnWndProc = &PlayerWindow::WindowProc;
     windowClass.lpszClassName = kPlayerWindowClass;
@@ -63,9 +78,14 @@ bool PlayerWindow::Create(HINSTANCE instance, std::wstring* error) {
 
     DlnaCallbacks callbacks;
     callbacks.setUri = [this](std::wstring uri, std::wstring metadata) {
-        PostMessageW(hwnd_, kDmSetUri, 0, reinterpret_cast<LPARAM>(new PendingUri{std::move(uri), std::move(metadata)}));
+        PostMessageW(hwnd_, kDmSetUri, 0,
+                     reinterpret_cast<LPARAM>(new PendingUri{std::move(uri), std::move(metadata)}));
     };
-    callbacks.play = [this] { PostMessageW(hwnd_, kDmPlay, 0, 0); };
+    callbacks.setNextUri = [this](std::wstring uri, std::wstring metadata) {
+        PostMessageW(hwnd_, kDmSetNextUri, 0,
+                     reinterpret_cast<LPARAM>(new PendingUri{std::move(uri), std::move(metadata)}));
+    };
+    callbacks.play = [this] { PostMessageW(hwnd_, kDmPlay, 1, 0); };
     callbacks.pause = [this] { PostMessageW(hwnd_, kDmPause, 0, 0); };
     callbacks.stop = [this] { PostMessageW(hwnd_, kDmStop, 0, 0); };
     callbacks.seek = [this](std::wstring target) {
@@ -75,14 +95,12 @@ bool PlayerWindow::Create(HINSTANCE instance, std::wstring* error) {
     callbacks.mute = [this](bool mute) { PostMessageW(hwnd_, kDmMute, mute ? 1 : 0, 0); };
     callbacks.snapshot = [this] { return Snapshot(); };
     dlna_ = std::make_unique<DlnaRenderer>(std::move(callbacks));
+
     std::wstring networkError;
     if (!dlna_->Start(settings_, &networkError)) {
-        Log(networkError);
-        MessageBoxW(hwnd_, (networkError + L"\r\n播放器会继续常驻；请检查物理网络连接，或在托盘设置中修改端口。").c_str(),
-                    kProductName, MB_OK | MB_ICONWARNING);
+        LogWarn(L"DLNA start warning: " + networkError);
     }
 
-    SetTimer(hwnd_, kRenderTimer, 16, nullptr);
     SetTimer(hwnd_, kStateTimer, 250, nullptr);
     UpdateTitle();
     return true;
@@ -114,13 +132,23 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         ReloadSettings();
         return 0;
     }
+    if (message == gracefulStopMessage_) {
+        Log(L"Received graceful stop signal");
+        DestroyWindow(hwnd_);
+        return 0;
+    }
     switch (message) {
     case kDmSetUri: {
         std::unique_ptr<PendingUri> pending(reinterpret_cast<PendingUri*>(lParam));
         if (pending) SetUri(std::move(pending->first), std::move(pending->second));
         return 0;
     }
-    case kDmPlay: Play(); return 0;
+    case kDmSetNextUri: {
+        std::unique_ptr<PendingUri> pending(reinterpret_cast<PendingUri*>(lParam));
+        if (pending) SetNextUri(std::move(pending->first), std::move(pending->second));
+        return 0;
+    }
+    case kDmPlay: Play(wParam != 0); return 0;
     case kDmPause: Pause(); return 0;
     case kDmStop: StopPlayback(); return 0;
     case kDmSeek: {
@@ -134,6 +162,11 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
     case WM_TIMER:
         if (wParam == kRenderTimer && IsWindowVisible(hwnd_)) player_->RenderFrame();
         if (wParam == kStateTimer) UpdateSnapshotTimes();
+        if (wParam == kAudioSaveTimer) {
+            KillTimer(hwnd_, kAudioSaveTimer);
+            audioSavePending_ = false;
+            SaveAudioSettings(volume_, muted_);
+        }
         return 0;
     case WM_SIZE:
         if (player_) player_->Resize(LOWORD(lParam), HIWORD(lParam));
@@ -144,7 +177,7 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
     case WM_PAINT: {
         PAINTSTRUCT paint{};
         BeginPaint(hwnd_, &paint);
-        if (player_) player_->RenderFrame();
+        if (player_) player_->RenderFrame(true);
         EndPaint(hwnd_, &paint);
         return 0;
     }
@@ -158,6 +191,12 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
     case WM_LBUTTONDBLCLK:
         ApplyDisplayMode(displayMode_ == DisplayMode::Windowed ? DisplayMode::Fullscreen : DisplayMode::Windowed);
         return 0;
+    case WM_MOUSEWHEEL: {
+        const int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+        const int offset = delta > 0 ? 5 : -5;
+        SetVolume(static_cast<DWORD>(std::clamp(static_cast<int>(volume_) + offset, 0, 100)));
+        return 0;
+    }
     case WM_KEYDOWN:
         if (wParam == VK_ESCAPE) {
             if (displayMode_ != DisplayMode::Windowed) ApplyDisplayMode(DisplayMode::Windowed);
@@ -173,7 +212,7 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             return 0;
         }
         if (wParam == VK_SPACE) {
-            if (player_->IsPaused()) Play(); else Pause();
+            if (player_->IsPaused()) Play(false); else Pause();
             return 0;
         }
         if (wParam == VK_LEFT || wParam == VK_RIGHT) {
@@ -185,7 +224,7 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         }
         if (wParam == VK_UP || wParam == VK_DOWN) {
             const int offset = wParam == VK_UP ? 5 : -5;
-            SetVolume(static_cast<DWORD>((std::max)(0, (std::min)(100, static_cast<int>(volume_) + offset))));
+            SetVolume(static_cast<DWORD>(std::clamp(static_cast<int>(volume_) + offset, 0, 100)));
             return 0;
         }
         if (wParam == 'M') {
@@ -201,8 +240,19 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
     case WM_DESTROY:
         KillTimer(hwnd_, kRenderTimer);
         KillTimer(hwnd_, kStateTimer);
+        KillTimer(hwnd_, kAudioSaveTimer);
+        renderTimerActive_ = false;
+        if (keepAwakeActive_) {
+            SetThreadExecutionState(ES_CONTINUOUS);
+            keepAwakeActive_ = false;
+        }
+        if (audioSavePending_) {
+            SaveAudioSettings(volume_, muted_);
+            audioSavePending_ = false;
+        }
         if (dlna_) dlna_->Stop();
         if (player_) player_->Shutdown();
+        FlushLog();
         PostQuitMessage(0);
         return 0;
     default:
@@ -222,6 +272,7 @@ void PlayerWindow::SetUri(std::wstring uri, std::wstring metadata) {
         loadedUri_.clear();
         const MediaMetadata parsed = ParseDidlMetadata(metadata_);
         title_ = !parsed.title.empty() ? parsed.title : uri_;
+        artist_ = parsed.artist;
         transportStatus_ = L"OK";
         transportState_ = uri_.empty() ? L"NO_MEDIA_PRESENT" : L"STOPPED";
         duration_ = 0;
@@ -234,7 +285,9 @@ void PlayerWindow::SetUri(std::wstring uri, std::wstring metadata) {
         StopPlayback();
         return;
     }
-    ShowPlayer();
+    lastSetUriTime_ = std::chrono::steady_clock::now();
+    suppressInitialRemotePlay_ = !settings_.autoPlay;
+
     const HRESULT hr = player_->SetSource(uri);
     if (FAILED(hr)) {
         LogError(L"SetSource failed", hr);
@@ -246,11 +299,34 @@ void PlayerWindow::SetUri(std::wstring uri, std::wstring metadata) {
         loadedUri_ = uri_;
     }
     Log(L"SetSource OK, autoPlay=" + std::to_wstring(settings_.autoPlay ? 1 : 0));
-    if (settings_.autoPlay) Play();
-    else SetTransportState(L"STOPPED");
+    if (settings_.autoPlay) {
+        ShowPlayer();
+        Play(false);
+    } else {
+        SetTransportState(L"PAUSED_PLAYBACK");
+    }
 }
 
-void PlayerWindow::Play() {
+void PlayerWindow::SetNextUri(std::wstring uri, std::wstring metadata) {
+    std::lock_guard lock(stateMutex_);
+    nextUri_ = Trim(uri);
+    nextMetadata_ = std::move(metadata);
+}
+
+void PlayerWindow::Play(bool fromRemote) {
+    if (fromRemote && suppressInitialRemotePlay_) {
+        suppressInitialRemotePlay_ = false;
+        const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                   std::chrono::steady_clock::now() - lastSetUriTime_)
+                                   .count();
+        if (elapsedMs < 2000) {
+            Log(L"Suppressed initial remote Play because autoPlay is disabled");
+            SetTransportState(L"PAUSED_PLAYBACK");
+            return;
+        }
+    }
+    suppressInitialRemotePlay_ = false;
+
     std::wstring uri;
     std::wstring loaded;
     {
@@ -289,6 +365,7 @@ void PlayerWindow::Pause() {
 
 void PlayerWindow::StopPlayback() {
     Log(L"Stop requested");
+    suppressInitialRemotePlay_ = false;
     if (player_) player_->Stop();
     if (displayMode_ == DisplayMode::Exclusive && player_) player_->SetExclusiveFullscreen(false);
     {
@@ -298,6 +375,8 @@ void PlayerWindow::StopPlayback() {
         position_ = 0;
     }
     ShowWindow(hwnd_, SW_HIDE);
+    UpdateExecutionState();
+    UpdateRenderTimerState();
     UpdateTitle();
     dlna_->NotifyStateChanged();
 }
@@ -317,7 +396,7 @@ void PlayerWindow::SetVolume(DWORD volume) {
         volume_ = volume;
         settings_.volume = volume;
     }
-    SaveSettings(settings_);
+    ScheduleAudioSettingsSave();
     dlna_->NotifyStateChanged();
 }
 
@@ -328,8 +407,13 @@ void PlayerWindow::SetMuted(bool muted) {
         muted_ = muted;
         settings_.muted = muted;
     }
-    SaveSettings(settings_);
+    ScheduleAudioSettingsSave();
     dlna_->NotifyStateChanged();
+}
+
+void PlayerWindow::ScheduleAudioSettingsSave() {
+    audioSavePending_ = true;
+    SetTimer(hwnd_, kAudioSaveTimer, 500, nullptr);
 }
 
 PlaybackSnapshot PlayerWindow::Snapshot() {
@@ -339,7 +423,10 @@ PlaybackSnapshot PlayerWindow::Snapshot() {
     snapshot.transportStatus = transportStatus_;
     snapshot.uri = uri_;
     snapshot.metadata = metadata_;
+    snapshot.nextUri = nextUri_;
+    snapshot.nextMetadata = nextMetadata_;
     snapshot.title = title_;
+    snapshot.artist = artist_;
     snapshot.duration = duration_;
     snapshot.position = position_;
     snapshot.volume = volume_;
@@ -348,6 +435,37 @@ PlaybackSnapshot PlayerWindow::Snapshot() {
     snapshot.canPause = transportState_ == L"PLAYING";
     snapshot.canSeek = canSeek_ && transportState_ != L"NO_MEDIA_PRESENT";
     return snapshot;
+}
+
+void PlayerWindow::UpdateExecutionState() {
+    std::wstring state;
+    {
+        std::lock_guard lock(stateMutex_);
+        state = transportState_;
+    }
+    const bool needAwake = IsWindowVisible(hwnd_) && (state == L"PLAYING" || state == L"TRANSITIONING");
+    if (needAwake != keepAwakeActive_) {
+        SetThreadExecutionState(needAwake ? (ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED)
+                                          : ES_CONTINUOUS);
+        keepAwakeActive_ = needAwake;
+    }
+}
+
+void PlayerWindow::UpdateRenderTimerState() {
+    const bool visible = IsWindowVisible(hwnd_) != FALSE;
+    std::wstring state;
+    {
+        std::lock_guard lock(stateMutex_);
+        state = transportState_;
+    }
+    const bool needTimer = visible && (state == L"PLAYING" || state == L"TRANSITIONING");
+    if (needTimer && !renderTimerActive_) {
+        SetTimer(hwnd_, kRenderTimer, 16, nullptr);
+        renderTimerActive_ = true;
+    } else if (!needTimer && renderTimerActive_) {
+        KillTimer(hwnd_, kRenderTimer);
+        renderTimerActive_ = false;
+    }
 }
 
 void PlayerWindow::UpdateTitle() {
@@ -374,7 +492,8 @@ void PlayerWindow::ApplyDisplayMode(DisplayMode mode) {
         player_->SetExclusiveFullscreen(false);
     }
     const HMONITOR monitor = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
-    MONITORINFO monitorInfo{sizeof(monitorInfo)};
+    MONITORINFO monitorInfo{};
+    monitorInfo.cbSize = sizeof(monitorInfo);
     GetMonitorInfoW(monitor, &monitorInfo);
     const RECT bounds = monitorInfo.rcMonitor;
 
@@ -394,13 +513,12 @@ void PlayerWindow::ApplyDisplayMode(DisplayMode mode) {
             if (FAILED(hr)) {
                 LogError(L"Exclusive fullscreen failed", hr);
                 displayMode_ = DisplayMode::Fullscreen;
-                MessageBoxW(hwnd_, L"当前显卡或显示驱动无法进入独占全屏，已改用无边框全屏。",
-                            kProductName, MB_OK | MB_ICONWARNING);
             }
         }
     }
     displayMode_ = (mode == DisplayMode::Exclusive && displayMode_ == DisplayMode::Fullscreen)
-                       ? DisplayMode::Fullscreen : mode;
+                       ? DisplayMode::Fullscreen
+                       : mode;
     SetForegroundWindow(hwnd_);
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
@@ -411,6 +529,8 @@ void PlayerWindow::ShowPlayer() {
         ApplyDisplayMode(settings_.displayMode);
     }
     SetForegroundWindow(hwnd_);
+    UpdateExecutionState();
+    UpdateRenderTimerState();
 }
 
 void PlayerWindow::ReloadSettings() {
@@ -423,8 +543,7 @@ void PlayerWindow::ReloadSettings() {
         previous.deviceUuid != settings_.deviceUuid) {
         std::wstring error;
         if (!dlna_->Start(settings_, &error)) {
-            Log(error);
-            MessageBoxW(hwnd_, error.c_str(), kProductName, MB_OK | MB_ICONWARNING);
+            LogWarn(L"Reload DLNA failed: " + error);
         }
     }
     if (IsWindowVisible(hwnd_) && previous.displayMode != settings_.displayMode) {
@@ -453,6 +572,8 @@ void PlayerWindow::SetTransportState(const std::wstring& state) {
         transportState_ = state;
     }
     UpdateTitle();
+    UpdateExecutionState();
+    UpdateRenderTimerState();
     dlna_->NotifyStateChanged();
 }
 
@@ -487,17 +608,34 @@ void PlayerWindow::HandleEngineEvent(DWORD event, LPARAM param) {
     case MF_MEDIA_ENGINE_EVENT_TIMEUPDATE:
         UpdateSnapshotTimes();
         break;
-    case MF_MEDIA_ENGINE_EVENT_ENDED:
+    case MF_MEDIA_ENGINE_EVENT_ENDED: {
         Log(L"Engine: ENDED");
         UpdateSnapshotTimes();
-        SetTransportState(L"STOPPED");
+        std::wstring queuedUri;
+        std::wstring queuedMeta;
+        {
+            std::lock_guard lock(stateMutex_);
+            if (!nextUri_.empty()) {
+                queuedUri = std::move(nextUri_);
+                queuedMeta = std::move(nextMetadata_);
+                nextUri_.clear();
+                nextMetadata_.clear();
+            }
+        }
+        if (!queuedUri.empty()) {
+            Log(L"Auto-advancing to queued NextAVTransportURI");
+            SetUri(std::move(queuedUri), std::move(queuedMeta));
+        } else {
+            SetTransportState(L"STOPPED");
+        }
         break;
+    }
     case MF_MEDIA_ENGINE_EVENT_ERROR:
         LogError(L"Engine: ERROR", static_cast<HRESULT>(param));
         ShowPlaybackError(static_cast<HRESULT>(param));
         break;
     default:
-        Log(L"Engine: event " + std::to_wstring(event) + L" param=" + std::to_wstring(param));
+        LogDebug(L"Engine: event " + std::to_wstring(event) + L" param=" + std::to_wstring(param));
         break;
     }
 }
@@ -509,14 +647,10 @@ void PlayerWindow::ShowPlaybackError(HRESULT hr) {
         transportStatus_ = L"ERROR_OCCURRED";
     }
     UpdateTitle();
+    UpdateExecutionState();
+    UpdateRenderTimerState();
     dlna_->NotifyStateChanged();
     LogError(L"Playback failed", hr);
-    if (!errorVisible_) {
-        errorVisible_ = true;
-        MessageBoxW(hwnd_, (L"媒体无法播放。请确认 URL 可访问且系统支持其编码格式。\r\n\r\n" + HresultText(hr)).c_str(),
-                    kProductName, MB_OK | MB_ICONERROR);
-        errorVisible_ = false;
-    }
 }
 
 } // namespace app

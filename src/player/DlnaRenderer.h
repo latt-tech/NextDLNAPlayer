@@ -9,7 +9,10 @@ struct PlaybackSnapshot {
     std::wstring transportStatus = L"OK";
     std::wstring uri;
     std::wstring metadata;
+    std::wstring nextUri;
+    std::wstring nextMetadata;
     std::wstring title;
+    std::wstring artist;
     double duration = 0;
     double position = 0;
     DWORD volume = 80;
@@ -21,6 +24,7 @@ struct PlaybackSnapshot {
 
 struct DlnaCallbacks {
     std::function<void(std::wstring, std::wstring)> setUri;
+    std::function<void(std::wstring, std::wstring)> setNextUri;
     std::function<void()> play;
     std::function<void()> pause;
     std::function<void()> stop;
@@ -40,6 +44,8 @@ public:
     bool Start(const Settings& settings, std::wstring* error = nullptr);
     void Stop();
     void NotifyStateChanged();
+    bool IsListening() const;
+    std::vector<std::wstring> ActiveAddresses() const;
 
 private:
     struct Impl;
